@@ -1,5 +1,6 @@
 //! Route modules. Each exposes `router()` with its OpenAPI-documented handlers; mount it here.
 
+pub mod dav;
 #[cfg(feature = "docs")]
 pub mod docs;
 pub mod files;

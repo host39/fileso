@@ -99,6 +99,7 @@ See [docs/env.md](./docs/env.md) for the full reference. `make setup` copies `ap
 - **File server**: [docs/adr/007-file-server.md](./docs/adr/007-file-server.md)
 - **Shares**: [docs/shares.md](./docs/shares.md) (which folders, read-only or read-write, for whom)
 - **Large transfers**: [docs/transfers.md](./docs/transfers.md) (how a client uploads, resumes and handles problems)
+- **Dolphin and Thunar**: [docs/file-managers.md](./docs/file-managers.md) (open the shares in a desktop file manager)
 - **Environment variables**: [docs/env.md](./docs/env.md)
 - **OpenAPI / Swagger**: [docs/openapi.md](./docs/openapi.md)
 - [Deploy the API container](./docs/deployment-container.md) with PostgreSQL and a reverse proxy for TLS

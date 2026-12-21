@@ -32,7 +32,7 @@ An unknown key, a relative path, a repeated name or a malformed network stops th
 | Anyone on a network in `networks`, without an account | That share only, with its `access` |
 | Any other account | Nothing |
 
-A share the caller may not use answers like one that does not exist.
+A share the caller may not use answers like one that does not exist. [File managers](./file-managers.md) use an access token as their password.
 
 ### Networks
 

@@ -10,11 +10,11 @@ pub mod routes;
 use std::sync::Arc;
 
 use axum::Router;
-use axum::middleware::from_fn;
+use axum::middleware::{from_fn, from_fn_with_state};
 use fileso_core::{FileService, UploadService};
 use fileso_database::DbPool;
 use fileso_middleware::{
-    CorsOptions, Gate, cors, not_found, request_id, request_logger, security_headers,
+    CorsOptions, Gate, basic_auth, cors, not_found, request_id, request_logger, security_headers,
 };
 use rsauth::RsAuth;
 
@@ -53,6 +53,9 @@ pub fn create_app(dependencies: AppDependencies) -> Router {
         uploads,
     };
 
+    let dav = routes::dav::router()
+        .layer(from_fn_with_state(gate.clone(), fileso_middleware::gate))
+        .layer(from_fn(basic_auth));
     let (router, openapi) = routes::router(&auth, gate).split_for_parts();
     let router = router.fallback(not_found);
     #[cfg(feature = "docs")]
@@ -66,9 +69,12 @@ pub fn create_app(dependencies: AppDependencies) -> Router {
 
     // `layer` wraps everything added before it, so the last layer is the outermost.
     router
+        .layer(cors(cors_options))
+        // After `cors`, which answers every `OPTIONS` request itself: file managers ask with it
+        // what the server can do.
+        .merge(dav)
         .layer(from_fn(request_logger))
         .layer(from_fn(request_id))
         .layer(from_fn(security_headers))
-        .layer(cors(cors_options))
         .with_state(state)
 }

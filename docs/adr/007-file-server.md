@@ -20,7 +20,7 @@ Each share is opened once as a directory handle, and every path is resolved rela
 
 ### Permissions in One Place
 
-`FileService` in the core takes a caller with every operation and decides whether the share admits the caller and allows the change. HTTP routes, and later WebDAV and device access, translate their requests into those calls. A share that does not admit the caller answers as if it did not exist.
+`FileService` in the core takes a caller with every operation and decides whether the share admits the caller and allows the change. HTTP routes and [WebDAV](./010-webdav.md) translate their requests into those calls. A share that does not admit the caller answers as if it did not exist.
 
 ### Who the Caller Is
 

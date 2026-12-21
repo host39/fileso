@@ -29,6 +29,8 @@ async-trait = "0.1.89"
 axum = "0.8.9"
 base64 = "0.22.1"
 bytes = "1.10.1"
+# WebDAV for file managers. Without its own file systems: the shares are one.
+dav-server = { version = "0.12.1", default-features = false }
 # Opens files relative to a folder handle and refuses paths and links that lead out of it.
 cap-std = "4.0.3"
 futures-core = "0.3.31"
