@@ -22,6 +22,7 @@ classify() (
       Cargo.lock|Cargo.toml|rust-toolchain.toml|.cargo/*|apps/api/Cargo.toml|apps/device/Cargo.toml|packages/*/Cargo.toml)
         rust=true image=true
         [[ "$path" != packages/contracts/* ]] || web=true ;;
+      apps/web/package.json|scripts/compress-web.mjs) web=true image=true ;;
       apps/web/*) web=true ;;
       apps/api/*|apps/device/*|packages/core/*|packages/database/*|packages/logger/*|packages/middleware/*|packages/routes/*|\
       packages/storage/*|packages/tunnel/*)

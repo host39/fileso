@@ -16,6 +16,8 @@ pub mod extract;
 pub mod headers;
 pub mod request_id;
 pub mod request_logger;
+#[cfg(feature = "accounts")]
+pub mod tickets;
 
 #[cfg(feature = "accounts")]
 pub use crate::auth::{Gate, basic_auth, gate};
@@ -27,3 +29,5 @@ pub use crate::extract::{JsonBody, QueryInput};
 pub use crate::headers::security_headers;
 pub use crate::request_id::{REQUEST_ID_HEADER, request_id};
 pub use crate::request_logger::request_logger;
+#[cfg(feature = "accounts")]
+pub use crate::tickets::Tickets;

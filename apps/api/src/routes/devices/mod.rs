@@ -28,6 +28,7 @@ pub fn files() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .route("/devices/{id}/shares", any(forward::forward))
         .route("/devices/{id}/shares/{*path}", any(forward::forward))
+        .route("/devices/{id}/entries/{*path}", any(forward::forward))
         .route("/devices/{id}/uploads", any(forward::forward))
         .route("/devices/{id}/uploads/{*path}", any(forward::forward))
 }
@@ -46,7 +47,7 @@ pub fn dav() -> Router<AppState> {
 }
 
 /// An id that cannot exist is a device that does not.
-fn device_id(text: &str) -> DomainResult<Uuid> {
+pub fn device_id(text: &str) -> DomainResult<Uuid> {
     text.parse()
         .map_err(|_| DomainError::not_found("Device", text))
 }

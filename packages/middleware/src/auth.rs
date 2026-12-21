@@ -13,7 +13,7 @@ use std::task::{Context, Poll};
 use std::time::Duration;
 
 use axum::body::{Body, BodyDataStream, Bytes};
-use axum::extract::{ConnectInfo, Request, State};
+use axum::extract::{ConnectInfo, OriginalUri, Request, State};
 use axum::http::header::{AUTHORIZATION, HOST, WWW_AUTHENTICATE};
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode};
 use axum::middleware::Next;
@@ -26,6 +26,7 @@ use rsauth::{AuthError, Role, RsAuth, Scope, bearer, client_ip};
 
 use crate::caller::FileCaller;
 use crate::error_handler::HttpError;
+use crate::tickets::Tickets;
 
 const FORWARDED_FOR: &str = "x-forwarded-for";
 
@@ -34,15 +35,22 @@ const FORWARDED_FOR: &str = "x-forwarded-for";
 pub struct Gate {
     auth: RsAuth,
     files: Arc<FileService>,
+    tickets: Tickets,
     /// Host names the server is reached by. See [`Gate::is_known_host`].
     hosts: Arc<[String]>,
 }
 
 impl Gate {
-    pub fn new(auth: RsAuth, files: Arc<FileService>, hosts: Vec<String>) -> Self {
+    pub fn new(
+        auth: RsAuth,
+        files: Arc<FileService>,
+        tickets: Tickets,
+        hosts: Vec<String>,
+    ) -> Self {
         Self {
             auth,
             files,
+            tickets,
             hosts: hosts.into(),
         }
     }
@@ -61,6 +69,17 @@ impl Gate {
         }
         principal.require(Role::Administrator)?;
         Ok(Caller::Owner)
+    }
+
+    /// The token behind a link that carries a ticket.
+    fn ticket(&self, request: &Request) -> Option<String> {
+        if !matches!(*request.method(), Method::GET | Method::HEAD) {
+            return None;
+        }
+        // Nesting takes the prefix off the address of the request.
+        let original = request.extensions().get::<OriginalUri>();
+        let uri = original.map_or(request.uri(), |OriginalUri(uri)| uri);
+        self.tickets.token(uri.path_and_query()?.as_str())
     }
 
     /// Someone on a network that at least one share is open to.
@@ -134,7 +153,10 @@ pub async fn gate(
             let scope = needed_scope(request.method());
             gate.owner(&token, scope).await?
         }
-        None => gate.neighbor(&request).ok_or(AuthError::Unauthorized)?,
+        None => match gate.ticket(&request) {
+            Some(token) => gate.owner(&token, Scope::Read).await?,
+            None => gate.neighbor(&request).ok_or(AuthError::Unauthorized)?,
+        },
     };
     request.extensions_mut().insert(FileCaller(caller));
     Ok(next.run(request).await)

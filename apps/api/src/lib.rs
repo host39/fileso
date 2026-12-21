@@ -12,11 +12,13 @@ mod tests;
 use std::sync::Arc;
 
 use axum::Router;
+use axum::extract::Request;
 use axum::middleware::{from_fn, from_fn_with_state};
 use fileso_core::{DeviceService, FileService, UploadService};
 use fileso_database::DbPool;
 use fileso_middleware::{
-    CorsOptions, Gate, basic_auth, cors, not_found, request_id, request_logger, security_headers,
+    CorsOptions, Gate, Tickets, basic_auth, cors, not_found, request_id, request_logger,
+    security_headers,
 };
 use fileso_routes::FilesState;
 use fileso_tunnel::Hub;
@@ -47,9 +49,12 @@ pub fn create_app(dependencies: AppDependencies) -> Router {
         allow_localhost: config.environment.is_local(),
         allowed_origins: config.cors_allowed_origins.clone(),
     };
+    let web = config.web_dir.as_deref().map(routes::web::files);
+    let tickets = Tickets::default();
     let gate = Gate::new(
         auth.clone(),
         Arc::clone(&files),
+        tickets.clone(),
         config.public_hosts.clone(),
     );
     let state = AppState {
@@ -57,6 +62,7 @@ pub fn create_app(dependencies: AppDependencies) -> Router {
         db,
         devices,
         hub: Hub::default(),
+        tickets,
     };
     let files = FilesState {
         files,
@@ -70,7 +76,12 @@ pub fn create_app(dependencies: AppDependencies) -> Router {
         .layer(from_fn_with_state(gate.clone(), fileso_middleware::gate))
         .layer(from_fn(basic_auth));
     let (router, openapi) = routes::router(&auth, gate, files).split_for_parts();
-    let router = router.fallback(not_found);
+    let router = match web {
+        Some(files) => {
+            router.fallback(move |request: Request| routes::web::serve(files.clone(), request))
+        }
+        None => router.fallback(not_found),
+    };
     #[cfg(feature = "docs")]
     let router = if state.config.environment.is_local() {
         router.merge(routes::docs::router(openapi))

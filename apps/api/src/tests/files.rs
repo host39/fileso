@@ -349,3 +349,56 @@ async fn organizes_files() {
     let gone = server.owner(Method::GET, entry, "").await;
     failed(&gone, StatusCode::NOT_FOUND, "ENTITY_NOT_FOUND");
 }
+
+async fn link(server: &Server, token: &str, body: Value) -> String {
+    let answer = server
+        .with(token, Method::POST, "/api/downloads", body.to_string())
+        .await;
+    assert_eq!(answer.status, StatusCode::OK, "{}", answer.text);
+    answer.body["data"]["url"].as_str().expect("url").to_owned()
+}
+
+#[tokio::test]
+async fn a_download_link_opens_one_file_until_its_owner_signs_out() {
+    let server = Server::start().await;
+    server.write("archive/a b&c.txt", "hello");
+    server.write("archive/other.txt", "secret");
+    let wanted = json!({ "device": null, "share": "archive", "path": "a b&c.txt" });
+    let url = link(&server, &server.owner, wanted).await;
+    let open = async |method: Method, uri: &str| {
+        let request = anonymous(method, uri, STRANGER, "files.example.com");
+        send(server.app.clone(), request).await
+    };
+
+    let file = open(Method::GET, &url).await;
+    assert_eq!((file.status, file.text.as_str()), (StatusCode::OK, "hello"));
+    let other = url.replace("a%20b%26c.txt", "other.txt");
+    assert_ne!(other, url);
+    for (method, uri) in [
+        (Method::GET, other.as_str()),
+        (Method::PUT, &url),
+        (Method::GET, "/api/shares/archive/content?path=other.txt"),
+    ] {
+        let answer = open(method, uri).await;
+        assert_eq!(answer.status, StatusCode::UNAUTHORIZED, "{uri}");
+    }
+
+    let out = server.owner(Method::POST, "/api/auth/logout", "").await;
+    assert_eq!(out.status, StatusCode::NO_CONTENT);
+    let late = open(Method::GET, &url).await;
+    assert_eq!(late.status, StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn a_neighbor_gets_a_link_without_a_ticket() {
+    let server = Server::start().await;
+    server.write("open/a.txt", "hello");
+    let mut ask = anonymous(Method::POST, "/api/downloads", NEIGHBOR, LOCAL);
+    *ask.body_mut() =
+        Body::from(json!({ "device": null, "share": "open", "path": "a.txt" }).to_string());
+    let answer = send(server.app.clone(), ask).await;
+    assert_eq!(
+        answer.body["data"]["url"],
+        "/api/shares/open/content?path=a.txt"
+    );
+}

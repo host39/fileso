@@ -213,8 +213,12 @@ fn names_etag(list: &str, etag: &str) -> bool {
 
 /// Always a download, never a page: an uploaded HTML file must not run on this origin.
 fn attachment(name: &str) -> String {
-    let encoded: String = name
-        .bytes()
+    format!("attachment; filename*=UTF-8''{}", percent_encode(name))
+}
+
+/// Encodes everything but the characters that mean the same in every part of an address.
+pub fn percent_encode(text: &str) -> String {
+    text.bytes()
         .map(|byte| {
             if byte.is_ascii_alphanumeric() || b"-._~".contains(&byte) {
                 char::from(byte).to_string()
@@ -222,8 +226,7 @@ fn attachment(name: &str) -> String {
                 format!("%{byte:02X}")
             }
         })
-        .collect();
-    format!("attachment; filename*=UTF-8''{encoded}")
+        .collect()
 }
 
 #[derive(Debug, Eq, PartialEq)]

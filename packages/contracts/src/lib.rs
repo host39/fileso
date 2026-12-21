@@ -8,6 +8,7 @@
 //! HTTP framework crates.
 
 pub mod devices;
+pub mod downloads;
 pub mod envelopes;
 pub mod error;
 pub mod files;
@@ -15,11 +16,12 @@ pub mod health;
 pub mod uploads;
 
 pub use crate::devices::{DeviceDto, RegisterDeviceRequest, RegisteredDevice};
+pub use crate::downloads::{DownloadLink, DownloadRequest};
 pub use crate::envelopes::{DetailsResponse, ListResponse};
 pub use crate::error::ErrorResponse;
 pub use crate::files::{
     CopyResult, CreateFolderRequest, EntryDto, EntryType, PlaceDto, ShareAccess, ShareDto,
     TransferRequest,
 };
-pub use crate::health::{HealthResponse, ReadyResponse, RootResponse};
+pub use crate::health::{HealthResponse, ReadyResponse};
 pub use crate::uploads::{FinishUploadRequest, UploadDto, UploadProblem, UploadStatus};

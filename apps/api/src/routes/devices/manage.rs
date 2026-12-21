@@ -30,8 +30,9 @@ fn rfc3339(time: SystemTime) -> String {
         .to_string()
 }
 
-/// The shares of a device that is online are at `/api/devices/{id}/shares`. That path and
-/// `/api/devices/{id}/uploads` work like `/api/shares` and `/api/uploads`, and answer `503` with
+/// The shares of a device that is online are at `/api/devices/{id}/shares`. That path,
+/// `/api/devices/{id}/entries` and `/api/devices/{id}/uploads` work like the same paths without
+/// the device, and answer `503` with
 /// `DEVICE_OFFLINE` while the device is not connected.
 #[utoipa::path(
     get,

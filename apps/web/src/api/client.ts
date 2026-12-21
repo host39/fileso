@@ -1,5 +1,5 @@
-import { errorResponseSchema, REQUEST_ID_HEADER } from "@fileso/contracts";
-import { API_URL } from "@web/config";
+import { type ErrorResponse, errorResponseSchema, REQUEST_ID_HEADER } from "@fileso/contracts";
+import { getToken, setToken } from "@web/auth/token";
 import { log } from "@web/logging";
 
 type ResponseSchema<T> = {
@@ -8,40 +8,83 @@ type ResponseSchema<T> = {
 
 export class ApiError extends Error {
   constructor(
-    message: string,
     readonly status: number,
-    readonly code?: string,
-    readonly requestId?: string
+    readonly body: ErrorResponse
   ) {
-    super(message);
+    super(body.error);
     this.name = "ApiError";
   }
-}
 
-async function readError(response: Response): Promise<ApiError> {
-  const requestId = response.headers.get(REQUEST_ID_HEADER) ?? undefined;
-  const parsed = errorResponseSchema.safeParse(await response.json().catch(() => undefined));
-  const message = parsed.success
-    ? parsed.data.error
-    : `Request failed with status ${response.status}`;
-  return new ApiError(message, response.status, parsed.data?.code, requestId);
-}
-
-export async function apiFetch<T>(path: string, schema: ResponseSchema<T>): Promise<T> {
-  const response = await fetch(`${API_URL}${path}`, {
-    headers: { [REQUEST_ID_HEADER]: crypto.randomUUID() },
-  });
-
-  if (!response.ok) {
-    const error = await readError(response);
-    log("warn", "web.api.request.failed", {
-      path,
-      status: error.status,
-      code: error.code,
-      requestId: error.requestId,
-    });
-    throw error;
+  get code(): string | undefined {
+    return this.body.code;
   }
+}
 
+/** The server, or the way to it, did not answer. Trying again can help. */
+export function isConnectionProblem(error: unknown): boolean {
+  if (error instanceof ApiError) return [408, 429, 502, 503, 504].includes(error.status);
+  return error instanceof TypeError;
+}
+
+/** What to tell a person about a failure. */
+export function describe(error: unknown): string {
+  if (error instanceof ApiError) return error.message;
+  if (isConnectionProblem(error)) return "The server cannot be reached.";
+  return error instanceof Error ? error.message : "Something went wrong.";
+}
+
+export function requestHeaders(): Record<string, string> {
+  const token = getToken();
+  return {
+    [REQUEST_ID_HEADER]: crypto.randomUUID(),
+    ...(token && { Authorization: `Bearer ${token}` }),
+  };
+}
+
+/** The error in an answer that is not a success. A session that ended signs out every screen. */
+export function failure(status: number, text: string, path: string): ApiError {
+  let body: ErrorResponse = { error: `The server answered with status ${status}.` };
+  try {
+    body = errorResponseSchema.parse(JSON.parse(text));
+  } catch {
+    // Not from Fileso, for example the page of a proxy.
+  }
+  log("warn", "web.api.request.failed", {
+    path: path.split("?")[0],
+    status,
+    code: body.code,
+    requestId: body.requestId,
+  });
+  if (status === 401 && body.code === "UNAUTHORIZED") setToken(null);
+  return new ApiError(status, body);
+}
+
+export type RequestOptions = {
+  method?: string;
+  body?: unknown;
+  headers?: Record<string, string>;
+  signal?: AbortSignal;
+};
+
+/** Sends a request below `/api`. Resolves with any answer that is a success. */
+export async function send(path: string, options: RequestOptions = {}): Promise<Response> {
+  const headers: Record<string, string> = { ...requestHeaders(), ...options.headers };
+  if (options.body !== undefined) headers["Content-Type"] = "application/json";
+  const response = await fetch(`/api${path}`, {
+    method: options.method,
+    headers,
+    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    signal: options.signal,
+  });
+  if (!response.ok) throw failure(response.status, await response.text(), path);
+  return response;
+}
+
+export async function fetchJson<T>(
+  path: string,
+  schema: ResponseSchema<T>,
+  options?: RequestOptions
+): Promise<T> {
+  const response = await send(path, options);
   return schema.parse(await response.json());
 }

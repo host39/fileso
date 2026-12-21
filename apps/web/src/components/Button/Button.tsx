@@ -1,32 +1,32 @@
-import type { ButtonHTMLAttributes, FC, PropsWithChildren } from "react";
-
-type ButtonVariant = "blue" | "red" | "white";
+import { Icon, type IconName } from "@web/components/Icon/Icon";
+import type { ButtonHTMLAttributes, FC } from "react";
 
 type ButtonProps = {
-  variant?: ButtonVariant;
+  variant?: "plain" | "main" | "danger" | "bare";
+  icon?: IconName;
+  /** The name of a button that shows only its icon. */
+  label?: string;
 } & ButtonHTMLAttributes<HTMLButtonElement>;
 
-const BASE_CLASSES =
-  "inline-flex items-center justify-center rounded-xs px-4 py-2 text-sm font-medium shadow-sm transition disabled:cursor-not-allowed disabled:opacity-60";
+const VARIANTS = { plain: "", main: "btn-main", danger: "btn-danger", bare: "btn-bare" };
 
-const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  blue: "bg-blue-500 text-white hover:bg-blue-600",
-  red: "bg-red-500 text-white hover:bg-red-600",
-  white: "bg-white text-slate-900 hover:bg-slate-50",
-};
-
-const Button: FC<PropsWithChildren<ButtonProps>> = ({
+const Button: FC<ButtonProps> = ({
   children,
-  className,
-  variant = "blue",
+  className = "",
+  variant = "plain",
+  icon,
+  label,
   type = "button",
   ...rest
 }) => (
   <button
     type={type}
-    className={`${BASE_CLASSES} ${VARIANT_CLASSES[variant]} ${className ?? ""}`}
+    aria-label={label}
+    title={label}
+    className={`btn ${VARIANTS[variant]} ${children ? "" : "btn-icon"} ${className}`}
     {...rest}
   >
+    {icon && <Icon name={icon} size={14} />}
     {children}
   </button>
 );
