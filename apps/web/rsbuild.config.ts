@@ -9,6 +9,9 @@ export default defineConfig({
   },
   server: {
     port: 4000,
+    proxy: {
+      "/api": process.env.API_PROXY_TARGET || "http://localhost:3000",
+    },
   },
   resolve: {
     alias: {

@@ -1,6 +1,6 @@
 # Container Deployment
 
-The [API image](../apps/api/Dockerfile) runs a static Rust server as UID and GID `10001`. The `scratch` image contains only `/server` and a CA bundle. It needs PostgreSQL and an external reverse proxy for HTTPS. Serve the web bundle separately.
+The [image](../apps/api/Dockerfile) runs a static Rust server as UID and GID `10001`. The `scratch` image contains only `/server`, the web app in `/web` and a CA bundle. The server answers the API and the web app on one address. It needs PostgreSQL and an external reverse proxy for HTTPS.
 
 ## Build and Run
 
@@ -82,9 +82,12 @@ On `SIGTERM` the server stops accepting connections, finishes in-flight requests
 
 ## Web App
 
+The image serves the web app at `/`, on the address of the API. Outside the image, build it and point `WEB_DIR` at the result:
+
 ```bash
 pnpm install --frozen-lockfile
-PUBLIC_API_URL=https://api.example.com pnpm --filter @fileso/web build
+pnpm --filter @fileso/web build
+node scripts/compress-web.mjs apps/web/dist
 ```
 
-Serve `apps/web/dist` from a static host with a fallback to `index.html` for client-side routes. Add the web origin (`https://app.example.com`) to the API's `CORS_ALLOWED_ORIGINS`.
+The last step is optional and adds compressed copies, which the server prefers. Without `WEB_DIR` the server answers only its API.

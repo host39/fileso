@@ -2,7 +2,7 @@
 
 Fileso makes local and home-lab files easy to reach, without losing large transfers halfway through. A self-hosted server exposes the folders you choose, read-only or read-write, and nothing else.
 
-It is started from [Rust Initialization](https://github.com/atb00ker/template-rust-init), and the first feature work is tracked in the [open issues](https://github.com/host39/fileso/issues). Today it has the file server and its API. The web file browser and the Android app come next.
+It is started from [Rust Initialization](https://github.com/atb00ker/template-rust-init), and the first feature work is tracked in the [open issues](https://github.com/host39/fileso/issues). Today it has the file server, the web file manager and the program that offers folders of a Linux computer. The Android app comes next.
 
 ---
 
@@ -27,7 +27,7 @@ The API applies pending PostgreSQL migrations before listening. For manual deplo
 
 To share folders, write a [shares file](./docs/shares.md) and set `SHARES_FILE` in `apps/api/.env.local`.
 
-Open <http://localhost:4000>. The home page calls the API's `/health` endpoint and shows its status. In `local`, the OpenAPI document is at <http://localhost:3000/doc> and Swagger UI at <http://localhost:3000/ui>.
+Open <http://localhost:4000> and create the first account with the setup token the API logs. The dev server passes `/api` on to port 3000, or to `API_PROXY_TARGET`. In `local`, the OpenAPI document is at <http://localhost:3000/doc> and Swagger UI at <http://localhost:3000/ui>.
 
 For a single app:
 
@@ -73,7 +73,7 @@ See [local checks](CLAUDE.md#local-checks) for Postgres and Bruno integration te
 | Path | Package | Responsibility |
 | --- | --- | --- |
 | `apps/api` | `fileso-api` | axum HTTP server, composition root, OpenAPI routes and manual migration command |
-| `apps/web` | `@fileso/web` | Rsbuild and React Router SPA |
+| `apps/web` | `@fileso/web` | The web file manager, an Rsbuild and React SPA that the API serves ([ADR-012](./docs/adr/012-web-file-manager.md)) |
 | `apps/device` | `fileso-device` | Program for a computer that offers folders to its owner's other devices |
 | `packages/core` | `fileso-core` | Domain entities, services, ports, shared errors and types. `FileService` decides who may read and change what |
 | `packages/storage` | `fileso-storage` | Files on the server's disk, confined to the shares |
@@ -88,7 +88,7 @@ See [local checks](CLAUDE.md#local-checks) for Postgres and Bruno integration te
 
 ## Environment Variables
 
-See [docs/env.md](./docs/env.md) for the full reference. `make setup` copies `apps/api/.env.sample` to `apps/api/.env.local` and `apps/web/.env.example` to `apps/web/.env.local`.
+See [docs/env.md](./docs/env.md) for the full reference. `make setup` copies `apps/api/.env.sample` to `apps/api/.env.local`.
 
 ---
 

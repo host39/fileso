@@ -1,8 +1,194 @@
 @import "tailwindcss";
+@import "@fontsource-variable/ibm-plex-sans";
+@import "@fontsource/ibm-plex-mono/latin-400.css";
+@import "@fontsource/ibm-plex-mono/latin-500.css";
 
-body {
-  margin: 0;
-  color: #0f172a;
-  font-family: Inter, Avenir, Helvetica, Arial, sans-serif;
-  background-color: #f5f5f5;
+:root {
+  color-scheme: light;
+  --accent: #0e7c72;
+  --accent-ink: color-mix(in srgb, var(--accent) 80%, black);
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, white);
+  --accent-faint: color-mix(in srgb, var(--accent) 8%, white);
+  --page: #f4f6f7;
+  --panel: #ffffff;
+  --panel-soft: #f8fafa;
+  --panel-hover: #eef2f3;
+  --ink: #192127;
+  --ink-soft: #566169;
+  --line: #dfe5e8;
+  --line-strong: #c9d1d6;
+  --side: #1f2529;
+  --side-hover: #2c343a;
+  --side-on: #36444b;
+  --danger: #a3241a;
+  --danger-soft: #fbe6e3;
+  --warn: #7a4a06;
+  --warn-soft: #fdf3df;
+  --warn-strong: #c27a12;
+  --folder: #a8650a;
+  --video: #6d3fc0;
+  --image: #17699e;
+  --row: 32px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --accent-ink: color-mix(in srgb, var(--accent) 45%, white);
+  --accent-soft: color-mix(in srgb, var(--accent) 32%, #1b2125);
+  --accent-faint: color-mix(in srgb, var(--accent) 18%, #1b2125);
+  --page: #14181b;
+  --panel: #1b2125;
+  --panel-soft: #20272b;
+  --panel-hover: #283136;
+  --ink: #e6ebee;
+  --ink-soft: #a3afb6;
+  --line: #2d363b;
+  --line-strong: #46525a;
+  --side: #101416;
+  --side-hover: #1d2428;
+  --side-on: #2b363c;
+  --danger: #f0968c;
+  --danger-soft: #45201c;
+  --warn: #f0c987;
+  --warn-soft: #38290f;
+  --warn-strong: #d99431;
+  --folder: #dba04a;
+  --video: #b294f0;
+  --image: #74b6e2;
+}
+
+:root[data-density="comfortable"] {
+  --row: 42px;
+}
+
+@theme inline {
+  --font-sans: "IBM Plex Sans Variable", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-faint: var(--accent-faint);
+  --color-page: var(--page);
+  --color-panel: var(--panel);
+  --color-panel-soft: var(--panel-soft);
+  --color-panel-hover: var(--panel-hover);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-side: var(--side);
+  --color-side-hover: var(--side-hover);
+  --color-side-on: var(--side-on);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-warn-strong: var(--warn-strong);
+  --color-folder: var(--folder);
+  --color-video: var(--video);
+  --color-image: var(--image);
+}
+
+@layer base {
+  body {
+    @apply m-0 bg-page font-sans text-[13px] text-ink;
+  }
+
+  button,
+  select,
+  a {
+    @apply cursor-pointer;
+  }
+
+  button:disabled {
+    @apply cursor-not-allowed;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-1 outline-accent;
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--accent);
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-line-strong bg-panel px-3 font-medium whitespace-nowrap text-ink hover:bg-panel-hover disabled:bg-panel-soft disabled:text-ink-soft disabled:opacity-60;
+  }
+
+  .btn-main {
+    @apply border-accent bg-accent text-white hover:brightness-90 disabled:bg-accent disabled:text-white disabled:opacity-50;
+  }
+
+  .btn-danger {
+    @apply text-danger;
+  }
+
+  .btn-bare {
+    @apply border-transparent bg-transparent;
+  }
+
+  .btn-icon {
+    @apply w-8 px-0;
+  }
+
+  .side-link {
+    @apply flex h-[30px] w-full items-center gap-2 rounded-md px-2.5 text-left text-[#dbe2e6] hover:bg-side-hover hover:text-white aria-[current=page]:bg-side-on aria-[current=page]:font-medium aria-[current=page]:text-white;
+  }
+
+  .side-heading {
+    @apply px-2.5 pt-3.5 pb-1 text-[11px] font-semibold tracking-wider text-[#a3afb6] uppercase;
+  }
+
+  .chip {
+    @apply h-[26px] rounded-full border border-line-strong bg-panel px-2 text-[12.5px] text-ink;
+  }
+
+  .pill {
+    @apply inline-flex h-5 items-center gap-1 rounded px-1.5 text-[11.5px] font-medium whitespace-nowrap;
+  }
+
+  .card {
+    @apply rounded-lg border border-line bg-panel;
+  }
+
+  .field {
+    @apply h-[34px] w-full rounded-md border border-line-strong bg-panel px-2.5 text-ink;
+  }
+
+  .field-label {
+    @apply mb-1 block font-medium;
+  }
+
+  .cell-head {
+    @apply h-[30px] border-b border-line bg-panel-soft px-2.5 text-left text-xs font-medium whitespace-nowrap text-ink-soft;
+  }
+
+  .cell {
+    @apply border-b border-line px-2.5;
+    height: var(--row);
+  }
+
+  .page-head {
+    @apply flex flex-wrap items-end justify-between gap-3 border-b border-line bg-panel px-6 pt-5 pb-4;
+  }
+
+  .page-title {
+    @apply text-[22px] font-semibold;
+  }
+
+  .hint {
+    @apply text-ink-soft;
+  }
+
+  .code-line {
+    @apply rounded-md border border-line bg-panel-soft px-3 py-2 font-mono text-xs break-all whitespace-pre-wrap;
+  }
+
+  .key {
+    @apply rounded border border-b-2 border-line-strong bg-panel px-1.5 py-px font-mono text-[11px] font-medium text-ink;
+  }
 }

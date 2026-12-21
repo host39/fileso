@@ -5,6 +5,8 @@
 import type { CopyResult } from "@contracts/generated/CopyResult";
 import type { CreateFolderRequest } from "@contracts/generated/CreateFolderRequest";
 import type { DeviceDto } from "@contracts/generated/DeviceDto";
+import type { DownloadLink } from "@contracts/generated/DownloadLink";
+import type { DownloadRequest } from "@contracts/generated/DownloadRequest";
 import type { EntryDto } from "@contracts/generated/EntryDto";
 import type { EntryType } from "@contracts/generated/EntryType";
 import type { ErrorResponse } from "@contracts/generated/ErrorResponse";
@@ -14,7 +16,6 @@ import type { PlaceDto } from "@contracts/generated/PlaceDto";
 import type { ReadyResponse } from "@contracts/generated/ReadyResponse";
 import type { RegisterDeviceRequest } from "@contracts/generated/RegisterDeviceRequest";
 import type { RegisteredDevice } from "@contracts/generated/RegisteredDevice";
-import type { RootResponse } from "@contracts/generated/RootResponse";
 import type { ShareAccess } from "@contracts/generated/ShareAccess";
 import type { ShareDto } from "@contracts/generated/ShareDto";
 import type { TransferRequest } from "@contracts/generated/TransferRequest";
@@ -27,6 +28,8 @@ export type { CopyResult } from "@contracts/generated/CopyResult";
 export type { CreateFolderRequest } from "@contracts/generated/CreateFolderRequest";
 export type { DetailsResponse } from "@contracts/generated/DetailsResponse";
 export type { DeviceDto } from "@contracts/generated/DeviceDto";
+export type { DownloadLink } from "@contracts/generated/DownloadLink";
+export type { DownloadRequest } from "@contracts/generated/DownloadRequest";
 export type { EntryDto } from "@contracts/generated/EntryDto";
 export type { EntryType } from "@contracts/generated/EntryType";
 export type { ErrorResponse } from "@contracts/generated/ErrorResponse";
@@ -37,19 +40,17 @@ export type { PlaceDto } from "@contracts/generated/PlaceDto";
 export type { ReadyResponse } from "@contracts/generated/ReadyResponse";
 export type { RegisterDeviceRequest } from "@contracts/generated/RegisterDeviceRequest";
 export type { RegisteredDevice } from "@contracts/generated/RegisteredDevice";
-export type { RootResponse } from "@contracts/generated/RootResponse";
 export type { ShareAccess } from "@contracts/generated/ShareAccess";
 export type { ShareDto } from "@contracts/generated/ShareDto";
 export type { TransferRequest } from "@contracts/generated/TransferRequest";
 export type { UploadDto } from "@contracts/generated/UploadDto";
 export type { UploadProblem } from "@contracts/generated/UploadProblem";
 export type { UploadStatus } from "@contracts/generated/UploadStatus";
+// Accounts, sessions and access tokens come from rsauth. `@rsauth/contracts` is pinned to the
+// commit of the `rsauth` crate: change both together. The envelopes below replace its own.
+export * from "@rsauth/contracts";
 
 export const REQUEST_ID_HEADER = "X-Request-Id";
-
-export const rootResponseSchema = z.object({
-  status: z.string(),
-}) satisfies z.ZodType<RootResponse>;
 
 export const healthResponseSchema = z.object({
   status: z.string(),
@@ -148,6 +149,16 @@ export const finishUploadRequestSchema = z.object({
   path: z.string(),
   overwrite: z.boolean(),
 }) satisfies z.ZodType<FinishUploadRequest>;
+
+export const downloadRequestSchema = z.object({
+  device: z.uuid().nullable(),
+  share: z.string(),
+  path: z.string(),
+}) satisfies z.ZodType<DownloadRequest>;
+
+export const downloadLinkSchema = z.object({
+  url: z.string().startsWith("/api/"),
+}) satisfies z.ZodType<DownloadLink>;
 
 export const deviceSchema = z.object({
   id: z.uuid(),

@@ -51,6 +51,7 @@ pub fn config() -> AppConfig {
         cors_allowed_origins: Vec::new(),
         public_hosts: vec!["files.example.com".to_owned()],
         shares_file: None,
+        web_dir: None,
         db: DbConfig {
             host: "127.0.0.1".to_owned(),
             port: 1,

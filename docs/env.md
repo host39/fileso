@@ -5,7 +5,6 @@
 | App | Sample | Target |
 | --- | --- | --- |
 | API | `apps/api/.env.sample` | `apps/api/.env.local` |
-| Web | `apps/web/.env.example` | `apps/web/.env.local` |
 
 Rust binaries read the process environment only. `scripts/with-env.sh <file> <command>` loads a file first (variables already set in the shell win), which is how `make dev`, `make migrate`, `make seed`, and the [Postgres tests](../CLAUDE.md#local-checks) use `apps/api/.env.local`.
 
@@ -21,6 +20,7 @@ Invalid or missing variables stop the process with a dotted key and every offend
 | `LOG_LEVEL` | No | `info` | `debug`, `info`, `warn`, or `error` |
 | `SHARES_FILE` | No | none | Path of the [shares file](./shares.md). Without it the server shares nothing. A mistake in the file stops the server |
 | `PUBLIC_HOSTS` | No | none | Comma-separated host names that callers without an account may reach the server by. IP addresses and `localhost` always work. See [host names](./shares.md#host-names) |
+| `WEB_DIR` | No | none, `/web` in the image | Folder of the built web app, with its `index.html`. The server then answers every `GET` that no other route takes with the app |
 | `CORS_ALLOWED_ORIGINS` | No | none | Comma-separated origins browsers may call from, each exactly as the browser sends it: scheme, host, and a port unless it is the default (`https://app.example.com`, `tauri://localhost`). No wildcards, paths, or trailing slashes; an entry in another form stops the server at startup. `http://localhost` and `http://127.0.0.1` on any port are always allowed in `local` |
 | `AUTO_MIGRATE` | No | `true` | Apply pending migrations before listening. `false` requires [manually applied migrations](./deployment-container.md#migrations) and only verifies their history |
 | `DB_HOST` | Yes | none | Postgres host |
@@ -63,10 +63,10 @@ The manual commands and `seed` use the database connection settings above. Only 
 
 `server setup <environment file>` adds the first two to the file when they are missing and never changes a value that is there. It creates a missing file readable by its owner only. `make setup` runs it for `apps/api/.env.local`.
 
-Without a session or token these routes answer: `/`, `/health`, `/health/ready`, the sign-in routes under `/api/auth`, `/api/devices/connect` for [devices](./devices.md) with their key, and [shares opened to a network](./shares.md#who-reaches-a-share). In `local`, `/doc` and `/ui` are open too. Elsewhere they do not exist ([OpenAPI](./openapi.md)).
+Without a session or token these routes answer: the web app, `/health`, `/health/ready`, the sign-in routes under `/api/auth`, `/api/devices/connect` for [devices](./devices.md) with their key, and [shares opened to a network](./shares.md#who-reaches-a-share). In `local`, `/doc` and `/ui` are open too. Elsewhere they do not exist ([OpenAPI](./openapi.md)).
 
 ## Web (`apps/web/.env.local`)
 
 | Variable | Required | Default | Description |
 | --- | --- | --- | --- |
-| `PUBLIC_API_URL` | No | `http://localhost:3000` | Base URL for API requests from the browser (inlined at build time) |
+| `API_PROXY_TARGET` | No | `http://localhost:3000` | Server that the development server of the web app passes `/api` on to. The built app calls the server that sent it |

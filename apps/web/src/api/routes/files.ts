@@ -1,0 +1,95 @@
+import {
+  copyResultSchema,
+  detailsResponseSchema,
+  downloadLinkSchema,
+  type EntryDto,
+  entrySchema,
+  listResponseSchema,
+  type ShareDto,
+  shareSchema,
+} from "@fileso/contracts";
+import { fetchJson, type RequestOptions, send } from "@web/api/client";
+import type { Place } from "@web/files/place";
+
+const PAGE = 1000;
+
+const entries = listResponseSchema(entrySchema);
+const entry = detailsResponseSchema(entrySchema);
+const shares = listResponseSchema(shareSchema);
+const copied = detailsResponseSchema(copyResultSchema);
+const link = detailsResponseSchema(downloadLinkSchema);
+
+/** Where the files of a device are, or of the server itself for `null`. */
+export function filesOf(device: string | null): string {
+  return device === null ? "" : `/devices/${device}`;
+}
+
+function address({ device, share, path }: Place, resource: string): string {
+  const query = new URLSearchParams({ path });
+  return `${filesOf(device)}/shares/${encodeURIComponent(share)}/${resource}?${query}`;
+}
+
+export async function fetchShares(device: string | null, signal?: AbortSignal) {
+  const { items } = await fetchJson(`${filesOf(device)}/shares`, shares, { signal });
+  return items satisfies ShareDto[];
+}
+
+/** Everything in a folder. */
+export async function fetchFolder(folder: Place, signal?: AbortSignal): Promise<EntryDto[]> {
+  const found: EntryDto[] = [];
+  for (;;) {
+    const url = `${address(folder, "entries")}&limit=${PAGE}&offset=${found.length}`;
+    const { items, total } = await fetchJson(url, entries, { signal });
+    found.push(...items);
+    if (items.length === 0 || found.length >= total) return found;
+  }
+}
+
+export async function createFolder(place: Place): Promise<EntryDto> {
+  const url = `${filesOf(place.device)}/shares/${encodeURIComponent(place.share)}/folders`;
+  return (await fetchJson(url, entry, { method: "POST", body: { path: place.path } })).data;
+}
+
+/** Deletes a file, or a folder with everything in it. */
+export async function deleteEntry(place: Place): Promise<void> {
+  await send(`${address(place, "entry")}&recursive=true`, { method: "DELETE" });
+}
+
+/** Copies within one device. Returns how many links and special files were left out. */
+export async function copyEntry(
+  source: Place,
+  target: Place,
+  overwrite: boolean,
+  signal: AbortSignal
+): Promise<number> {
+  const body = {
+    source: { share: source.share, path: source.path },
+    target: { share: target.share, path: target.path },
+    overwrite,
+  };
+  const options = { method: "POST", body, signal };
+  return (await fetchJson(`${filesOf(source.device)}/entries/copy`, copied, options)).data.skipped;
+}
+
+/** An address that opens the file without further sign-in, to save it or to play it. */
+export async function fetchLink(file: Place): Promise<string> {
+  const options: RequestOptions = { method: "POST", body: file };
+  return (await fetchJson("/downloads", link, options)).data.url;
+}
+
+/** Bytes `start` to `end` of the version of a file that has `revision`. */
+export async function fetchPart(
+  file: Place,
+  revision: string,
+  start: number,
+  end: number,
+  signal: AbortSignal
+): Promise<Blob> {
+  const headers = { Range: `bytes=${start}-${end - 1}`, "If-Range": `"${revision}"` };
+  const answer = await send(address(file, "content"), { headers, signal });
+  if (answer.status !== 206) {
+    void answer.body?.cancel();
+    throw new Error("The file changed while it was copied.");
+  }
+  return answer.blob();
+}

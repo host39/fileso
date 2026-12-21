@@ -17,7 +17,7 @@ Thunar needs GVfs with its WebDAV support. On Debian and Ubuntu, that is the pac
 
 A share that is open to your network needs no password. For the others, use an access token as the password. The user name can be anything.
 
-1. Create an access token with an administrator's session and `POST /api/auth/tokens`. The web app has no page for this yet. The `read` scope is enough to look and copy from the server. Add `write` to change files.
+1. Create an access token in the web app under Settings, Access Tokens. Read only is enough to look and copy from the server. The dialog also shows the address for each file manager.
 2. Enter the token when the file manager asks for a password.
 
 The account's own password does not work here, because it never leaves the browser or app that asks for it. A token can be revoked on its own when a computer is lost.

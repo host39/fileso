@@ -3,7 +3,9 @@
 pub mod devices;
 #[cfg(feature = "docs")]
 pub mod docs;
+pub mod downloads;
 pub mod health;
+pub mod web;
 
 use axum::middleware::{from_fn, from_fn_with_state};
 use fileso_contracts::ErrorResponse;
@@ -40,7 +42,11 @@ pub fn router(auth: &RsAuth, files_gate: Gate, files: FilesState) -> OpenApiRout
         .merge(fileso_routes::transfers())
         .with_state(files);
     let files = files
-        .merge(devices::router().layer(from_fn(deadline)))
+        .merge(
+            devices::router()
+                .merge(downloads::router())
+                .layer(from_fn(deadline)),
+        )
         .merge(devices::files())
         .layer(from_fn_with_state(files_gate, gate));
     let connections = devices::connections().layer(from_fn(deadline));

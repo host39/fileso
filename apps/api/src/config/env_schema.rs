@@ -19,6 +19,8 @@ pub struct AppConfig {
     pub public_hosts: Vec<String>,
     /// Where the shares are listed. Without it the server shares nothing.
     pub shares_file: Option<PathBuf>,
+    /// The built web app. Without it the server answers only its API.
+    pub web_dir: Option<PathBuf>,
     pub db: DbConfig,
 }
 
@@ -46,9 +48,16 @@ impl AppConfig {
             .map(|value| comma_list(&value))
             .unwrap_or_default();
         let shares_file = parser.optional("SHARES_FILE").map(PathBuf::from);
+        let web_dir = parser.optional("WEB_DIR").map(PathBuf::from);
 
         if port == 0 {
             parser.reject("PORT");
+        }
+        if web_dir
+            .as_ref()
+            .is_some_and(|folder| !folder.join("index.html").is_file())
+        {
+            parser.reject("WEB_DIR");
         }
         // One bad entry refuses the whole list, so a typo never narrows or widens it unnoticed.
         if cors_allowed_origins.len() != cors_entries.len() {
@@ -65,6 +74,7 @@ impl AppConfig {
             cors_allowed_origins,
             public_hosts,
             shares_file,
+            web_dir,
             db: DbConfig::parse(env)?,
         })
     }
@@ -131,9 +141,13 @@ mod tests {
             ("ENVIRONMENT", "qa"),
             ("PORT", "http"),
             ("LOG_LEVEL", "loud"),
+            ("WEB_DIR", "/nowhere"),
         ]))
         .expect_err("invalid");
-        assert_eq!(error.fields, vec!["ENVIRONMENT", "PORT", "LOG_LEVEL"]);
+        assert_eq!(
+            error.fields,
+            vec!["ENVIRONMENT", "PORT", "LOG_LEVEL", "WEB_DIR"]
+        );
     }
 
     #[test]

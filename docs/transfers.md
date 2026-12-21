@@ -13,6 +13,8 @@ If-Range: <the ETag of the first answer>
 
 `206` brings the rest. `200` brings the whole file again, because it changed meanwhile: throw the first half away.
 
+A browser cannot send an `Authorization` header when it saves a file or plays a video. `POST /api/downloads` with `device` (an id or `null`), `share` and `path` answers with a `url` that works without one. The link opens this one file for reading, for 12 hours or until its owner signs out. Whoever has the link can use it, so do not pass it on.
+
 ## Uploads
 
 Uploads speak [tus 1.0](https://tus.io/protocols/resumable-upload) with the `creation`, `expiration` and `termination` extensions, so existing tus clients work.

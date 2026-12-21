@@ -155,6 +155,15 @@ async fn shares_only_the_chosen_folders() {
         (read.status, read.text.as_str()),
         (StatusCode::OK, "archive")
     );
+    let wanted = json!({ "device": device.id, "share": "archive", "path": "a.txt" }).to_string();
+    let link = server.owner(Method::POST, "/api/downloads", wanted).await;
+    let link = link.body["data"]["url"].as_str().expect("url").to_owned();
+    let followed = send(
+        server.app.clone(),
+        request(Method::GET, &link, None, Body::empty()),
+    )
+    .await;
+    assert_eq!(followed.text, "archive");
     for share in ["private", "state"] {
         let hidden = server.owner(Method::GET, &file(share), "").await;
         failed(&hidden, StatusCode::NOT_FOUND, "ENTITY_NOT_FOUND");
@@ -172,6 +181,16 @@ async fn the_device_refuses_writes_to_a_read_only_share() {
     assert_eq!(stored.status, StatusCode::OK, "{}", stored.text);
     let written = std::fs::read_to_string(device.disk.path().join("inbox/b.txt"));
     assert_eq!(written.expect("stored"), "hello");
+    let copy = json!({
+        "source": { "share": "archive", "path": "a.txt" },
+        "target": { "share": "inbox", "path": "c.txt" },
+        "overwrite": false,
+    });
+    let copied = server
+        .owner(Method::POST, &device.uri("/entries/copy"), copy.to_string())
+        .await;
+    assert_eq!(copied.status, StatusCode::OK, "{}", copied.text);
+    assert!(device.disk.path().join("inbox/c.txt").exists());
 
     let refused = server.owner(Method::PUT, &new("archive"), "hello").await;
     failed(&refused, StatusCode::FORBIDDEN, "FORBIDDEN");
