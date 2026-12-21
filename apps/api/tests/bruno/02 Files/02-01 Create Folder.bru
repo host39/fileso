@@ -1,0 +1,27 @@
+meta {
+  name: 02-01 Create Folder
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/shares/open/folders
+  body: json
+  auth: none
+}
+
+body:json {
+  { "path": "reports" }
+}
+
+assert {
+  res.status: eq 201
+  res.body.data.kind: eq folder
+  res.body.data.path: eq reports
+}
+
+docs {
+  **Endpoint:** `POST /api/shares/open/folders`
+
+  **This test verifies:** a folder is created in a writable share.
+}

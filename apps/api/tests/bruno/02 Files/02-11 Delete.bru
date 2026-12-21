@@ -1,0 +1,21 @@
+meta {
+  name: 02-11 Delete
+  type: http
+  seq: 12
+}
+
+delete {
+  url: {{baseUrl}}/api/shares/open/entry?path=reports&recursive=true
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 204
+}
+
+docs {
+  **Endpoint:** `DELETE /api/shares/open/entry`
+
+  **This test verifies:** a folder is deleted with what is in it.
+}

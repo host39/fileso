@@ -1,0 +1,26 @@
+meta {
+  name: 02-03 Upload Taken Name
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/api/shares/open/content?path=reports/a.txt
+  body: text
+  auth: none
+}
+
+body:text {
+  other
+}
+
+assert {
+  res.status: eq 422
+  res.body.code: eq ENTRY_EXISTS
+}
+
+docs {
+  **Endpoint:** `PUT /api/shares/open/content`
+
+  **This test verifies:** an existing file is kept unless the caller asks to replace it.
+}

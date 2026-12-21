@@ -1,9 +1,9 @@
 //! Request extractors that fail with the shared error body instead of axum's plain text.
 
 use axum::extract::rejection::JsonRejection;
-use axum::extract::{FromRequest, Request};
+use axum::extract::{FromRequest, FromRequestParts, Query, Request};
 use axum::http::StatusCode;
-use fileso_contracts::ErrorResponse;
+use axum::http::request::Parts;
 use fileso_core::DomainError;
 use serde::de::DeserializeOwned;
 
@@ -29,19 +29,37 @@ where
     }
 }
 
+/// Query parameters. Use instead of `axum::extract::Query` so a bad one gets the shared `400` body.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct QueryInput<T>(pub T);
+
+impl<S, T> FromRequestParts<S> for QueryInput<T>
+where
+    S: Send + Sync,
+    T: DeserializeOwned,
+{
+    type Rejection = HttpError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
+        match Query::<T>::from_request_parts(parts, state).await {
+            Ok(Query(value)) => Ok(Self(value)),
+            Err(rejection) => Err(DomainError::validation(rejection.body_text()).into()),
+        }
+    }
+}
+
 fn reject(rejection: &JsonRejection) -> HttpError {
     match rejection.status() {
-        StatusCode::PAYLOAD_TOO_LARGE => HttpError::Status {
-            status: StatusCode::PAYLOAD_TOO_LARGE,
-            body: ErrorResponse::new("Request body is too large.", "PAYLOAD_TOO_LARGE"),
-        },
-        StatusCode::UNSUPPORTED_MEDIA_TYPE => HttpError::Status {
-            status: StatusCode::UNSUPPORTED_MEDIA_TYPE,
-            body: ErrorResponse::new(
-                "Request body must be JSON (Content-Type: application/json).",
-                "UNSUPPORTED_MEDIA_TYPE",
-            ),
-        },
+        StatusCode::PAYLOAD_TOO_LARGE => HttpError::status(
+            StatusCode::PAYLOAD_TOO_LARGE,
+            "Request body is too large.",
+            "PAYLOAD_TOO_LARGE",
+        ),
+        StatusCode::UNSUPPORTED_MEDIA_TYPE => HttpError::status(
+            StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            "Request body must be JSON (Content-Type: application/json).",
+            "UNSUPPORTED_MEDIA_TYPE",
+        ),
         _ => HttpError::Domain(DomainError::validation(rejection.body_text())),
     }
 }

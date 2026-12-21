@@ -16,3 +16,4 @@ To add a new ADR:
 - [004 - Contracts and Type Sharing](./004-contracts-and-type-sharing.md)
 - [005 - Authentication With rsauth](./005-authentication-with-rsauth.md)
 - [006 - Product and Protocol Boundaries](./006-product-and-protocol-boundaries.md)
+- [007 - File Server](./007-file-server.md)

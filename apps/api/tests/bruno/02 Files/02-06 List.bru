@@ -1,0 +1,23 @@
+meta {
+  name: 02-06 List
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/shares/open/entries?path=reports&limit=1&offset=1
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.total: eq 2
+  res.body.items[0].name: eq c.txt
+}
+
+docs {
+  **Endpoint:** `GET /api/shares/open/entries`
+
+  **This test verifies:** a folder is listed in pages.
+}

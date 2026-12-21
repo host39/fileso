@@ -4,6 +4,7 @@
 //! the browser sends it), or, with `allow_localhost`, when it is `localhost` / `127.0.0.1` over
 //! HTTP on any port.
 
+use axum::http::header::{ACCEPT_RANGES, CONTENT_DISPOSITION, CONTENT_LENGTH, CONTENT_RANGE, ETAG};
 use axum::http::{HeaderValue, Method};
 use tower_http::cors::{AllowHeaders, AllowOrigin, CorsLayer};
 
@@ -36,7 +37,14 @@ pub fn cors(options: CorsOptions) -> CorsLayer {
             Method::PATCH,
         ])
         .allow_headers(AllowHeaders::mirror_request())
-        .expose_headers([REQUEST_ID_HEADER])
+        .expose_headers([
+            REQUEST_ID_HEADER,
+            ACCEPT_RANGES,
+            CONTENT_DISPOSITION,
+            CONTENT_LENGTH,
+            CONTENT_RANGE,
+            ETAG,
+        ])
 }
 
 fn is_allowed(origin: &str, options: &CorsOptions) -> bool {

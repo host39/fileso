@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use fileso_core::FileService;
 use fileso_database::DbPool;
 
 use crate::config::AppConfig;
@@ -9,4 +10,5 @@ use crate::config::AppConfig;
 pub struct AppState {
     pub config: Arc<AppConfig>,
     pub db: DbPool,
+    pub files: Arc<FileService>,
 }

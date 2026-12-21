@@ -1,0 +1,26 @@
+meta {
+  name: 02-08 Read Only Share
+  type: http
+  seq: 9
+}
+
+put {
+  url: {{baseUrl}}/api/shares/archive/content?path=new.txt
+  body: text
+  auth: none
+}
+
+body:text {
+  new
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq FORBIDDEN
+}
+
+docs {
+  **Endpoint:** `PUT /api/shares/archive/content`
+
+  **This test verifies:** a write to a read-only share is refused.
+}

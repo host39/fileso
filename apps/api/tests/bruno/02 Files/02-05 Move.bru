@@ -1,0 +1,29 @@
+meta {
+  name: 02-05 Move
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/entries/move
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "source": { "share": "open", "path": "reports/b.txt" },
+    "target": { "share": "open", "path": "reports/c.txt" }
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.name: eq c.txt
+}
+
+docs {
+  **Endpoint:** `POST /api/entries/move`
+
+  **This test verifies:** a file is renamed.
+}

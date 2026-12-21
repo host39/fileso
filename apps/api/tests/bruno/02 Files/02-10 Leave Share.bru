@@ -1,0 +1,22 @@
+meta {
+  name: 02-10 Leave Share
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/api/shares/open/entries?path=../private
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 400
+  res.body.field: eq path
+}
+
+docs {
+  **Endpoint:** `GET /api/shares/open/entries`
+
+  **This test verifies:** a path cannot leave its share.
+}

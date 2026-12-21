@@ -2,5 +2,5 @@
   "version": "1",
   "name": "fileso-api",
   "type": "collection",
-  "ignore": ["node_modules", ".git", ".run"]
+  "ignore": ["node_modules", ".git"]
 }

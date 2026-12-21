@@ -9,6 +9,9 @@ license.workspace = true
 
 [dependencies]
 async-trait = { workspace = true }
+bytes = { workspace = true }
+futures-core = { workspace = true }
+ipnet = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
 

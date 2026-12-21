@@ -2,18 +2,34 @@
 // of truth: `make contracts` regenerates the types in `ts/generated/`, and each schema below must
 // satisfy its generated type, so drift fails `pnpm type-check`.
 
+import type { CopyResult } from "@contracts/generated/CopyResult";
+import type { CreateFolderRequest } from "@contracts/generated/CreateFolderRequest";
+import type { EntryDto } from "@contracts/generated/EntryDto";
+import type { EntryType } from "@contracts/generated/EntryType";
 import type { ErrorResponse } from "@contracts/generated/ErrorResponse";
 import type { HealthResponse } from "@contracts/generated/HealthResponse";
+import type { PlaceDto } from "@contracts/generated/PlaceDto";
 import type { ReadyResponse } from "@contracts/generated/ReadyResponse";
 import type { RootResponse } from "@contracts/generated/RootResponse";
+import type { ShareAccess } from "@contracts/generated/ShareAccess";
+import type { ShareDto } from "@contracts/generated/ShareDto";
+import type { TransferRequest } from "@contracts/generated/TransferRequest";
 import { z } from "zod";
 
+export type { CopyResult } from "@contracts/generated/CopyResult";
+export type { CreateFolderRequest } from "@contracts/generated/CreateFolderRequest";
 export type { DetailsResponse } from "@contracts/generated/DetailsResponse";
+export type { EntryDto } from "@contracts/generated/EntryDto";
+export type { EntryType } from "@contracts/generated/EntryType";
 export type { ErrorResponse } from "@contracts/generated/ErrorResponse";
 export type { HealthResponse } from "@contracts/generated/HealthResponse";
 export type { ListResponse } from "@contracts/generated/ListResponse";
+export type { PlaceDto } from "@contracts/generated/PlaceDto";
 export type { ReadyResponse } from "@contracts/generated/ReadyResponse";
 export type { RootResponse } from "@contracts/generated/RootResponse";
+export type { ShareAccess } from "@contracts/generated/ShareAccess";
+export type { ShareDto } from "@contracts/generated/ShareDto";
+export type { TransferRequest } from "@contracts/generated/TransferRequest";
 
 export const REQUEST_ID_HEADER = "X-Request-Id";
 
@@ -50,3 +66,44 @@ export function listResponseSchema<T extends z.ZodType>(item: T) {
 export function detailsResponseSchema<T extends z.ZodType>(data: T) {
   return z.object({ data });
 }
+
+export const shareAccessSchema = z.enum([
+  "read_only",
+  "read_write",
+]) satisfies z.ZodType<ShareAccess>;
+
+export const shareSchema = z.object({
+  name: z.string(),
+  access: shareAccessSchema,
+}) satisfies z.ZodType<ShareDto>;
+
+export const entryTypeSchema = z.enum(["file", "folder", "other"]) satisfies z.ZodType<EntryType>;
+
+export const entrySchema = z.object({
+  name: z.string(),
+  path: z.string(),
+  kind: entryTypeSchema,
+  size: z.number().int().nonnegative(),
+  modifiedAt: z.iso.datetime().nullable(),
+  revision: z.string(),
+}) satisfies z.ZodType<EntryDto>;
+
+export const createFolderRequestSchema = z.object({
+  path: z.string(),
+}) satisfies z.ZodType<CreateFolderRequest>;
+
+export const placeSchema = z.object({
+  share: z.string(),
+  path: z.string(),
+}) satisfies z.ZodType<PlaceDto>;
+
+export const transferRequestSchema = z.object({
+  source: placeSchema,
+  target: placeSchema,
+  overwrite: z.boolean(),
+}) satisfies z.ZodType<TransferRequest>;
+
+export const copyResultSchema = z.object({
+  entry: entrySchema,
+  skipped: z.number().int().nonnegative(),
+}) satisfies z.ZodType<CopyResult>;

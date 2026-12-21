@@ -1,5 +1,7 @@
 //! API configuration parsed from environment variables. See `docs/env.md`.
 
+use std::path::PathBuf;
+
 use fileso_core::{Environment, LogLevel};
 use fileso_database::{DbConfig, Env, EnvError, EnvParser};
 use fileso_middleware::origin;
@@ -10,10 +12,13 @@ pub struct AppConfig {
     pub host: String,
     pub port: u16,
     pub log_level: LogLevel,
-    pub auth_disabled: bool,
     pub auto_migrate: bool,
     /// Exact origins browsers may call the API from, besides localhost in `local`.
     pub cors_allowed_origins: Vec<String>,
+    /// Host names clients reach the server by, for shares that need no sign-in.
+    pub public_hosts: Vec<String>,
+    /// Where the shares are listed. Without it the server shares nothing.
+    pub shares_file: Option<PathBuf>,
     pub db: DbConfig,
 }
 
@@ -26,7 +31,6 @@ impl AppConfig {
             .unwrap_or_else(|| "127.0.0.1".to_owned());
         let port = parser.parse_or::<u16>("PORT", 3000);
         let log_level = parser.parse_or("LOG_LEVEL", LogLevel::Info);
-        let auth_disabled = parser.parse_or("AUTH_DISABLED", environment.is_local());
         let auto_migrate = parser.parse_or("AUTO_MIGRATE", true);
         let cors_entries = parser
             .optional("CORS_ALLOWED_ORIGINS")
@@ -37,16 +41,18 @@ impl AppConfig {
             .filter_map(|entry| origin(entry))
             .collect();
 
+        let public_hosts = parser
+            .optional("PUBLIC_HOSTS")
+            .map(|value| comma_list(&value))
+            .unwrap_or_default();
+        let shares_file = parser.optional("SHARES_FILE").map(PathBuf::from);
+
         if port == 0 {
             parser.reject("PORT");
         }
         // One bad entry refuses the whole list, so a typo never narrows or widens it unnoticed.
         if cors_allowed_origins.len() != cors_entries.len() {
             parser.reject("CORS_ALLOWED_ORIGINS");
-        }
-        // Only a developer's machine may skip token checks; a deployed server never runs open.
-        if auth_disabled && !environment.is_local() {
-            parser.reject("AUTH_DISABLED");
         }
         parser.finish("api.config.env.invalid")?;
 
@@ -55,9 +61,10 @@ impl AppConfig {
             host,
             port,
             log_level,
-            auth_disabled,
             auto_migrate,
             cors_allowed_origins,
+            public_hosts,
+            shares_file,
             db: DbConfig::parse(env)?,
         })
     }
@@ -97,9 +104,9 @@ mod tests {
         assert_eq!(config.host, "127.0.0.1");
         assert_eq!(config.port, 3000);
         assert_eq!(config.log_level, LogLevel::Info);
-        assert!(config.auth_disabled);
         assert!(config.auto_migrate);
         assert!(config.cors_allowed_origins.is_empty());
+        assert!(config.shares_file.is_none());
     }
 
     #[test]
@@ -116,25 +123,6 @@ mod tests {
             parse("never").expect_err("invalid").fields,
             ["AUTO_MIGRATE"]
         );
-    }
-
-    #[test]
-    fn requires_auth_outside_local_by_default() {
-        let config = AppConfig::parse(&env(&[("ENVIRONMENT", "staging")])).expect("valid");
-        assert!(!config.auth_disabled);
-    }
-
-    #[test]
-    fn refuses_disabled_auth_outside_local() {
-        for environment in ["development", "staging", "production"] {
-            let error = AppConfig::parse(&env(&[
-                ("ENVIRONMENT", environment),
-                ("AUTH_DISABLED", "true"),
-            ]))
-            .expect_err("refused");
-            assert_eq!(error.key, "api.config.env.invalid");
-            assert_eq!(error.fields, vec!["AUTH_DISABLED"], "{environment}");
-        }
     }
 
     #[test]

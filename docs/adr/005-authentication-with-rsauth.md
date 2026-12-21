@@ -6,7 +6,7 @@ Accepted
 
 ## Context
 
-Many projects built from this template need people to sign in, keep sessions, and hold roles. The template deliberately ships without an authentication provider: the `auth` middleware checks bearer tokens through the core `TokenVerifier` port, and the only adapters are `NoopTokenVerifier` and `RejectingTokenVerifier`. A project that needs real authentication has to fill that gap itself.
+Many projects built from this template need people to sign in, keep sessions, and hold roles. The template ships without an authentication provider, so a project that needs one has to fill that gap itself. Fileso needs one.
 
 Authentication is security sensitive and easy to get subtly wrong: password storage, session tokens, lockout, rate limits, provider token checks, and role checks all need care. When each project writes its own, the code drifts between projects, and a fix in one never reaches the others.
 
@@ -31,7 +31,7 @@ rsauth is pinned to a release tag, or to a commit (`rev`) until rsauth publishes
 - Projects that add rsauth run `rsauth::migrate` before application migrations in the shared migration path used at startup and by manual commands. When `AUTO_MIGRATE=false`, verify both schemas at startup without changing them ([ADR-002](./002-database-migrations-and-seed.md)).
 - **Users.** Application tables reference `auth.users (id)`. Projects keep no user table of their own.
 - **One adapter.** All rsauth usage outside the composition root stays in one adapter module in `packages/middleware`. It maps rsauth's `AuthError` into the project's `HttpError` (and into `DomainError` where a service needs it) and turns rsauth's caller into the project's own caller type, so handlers never name rsauth types. Core and domain code do not import rsauth ([ADR-001](./001-domain-driven-design.md)).
-- **Routes and guard.** Projects mount rsauth's axum router (for example at `/api/auth`) and put rsauth's guard in front of their protected routes. They do not wrap rsauth in a `TokenVerifier` adapter: the guard already reloads the account on every request, so disabled accounts and revoked sessions lose access at once, and it carries roles, which a bearer-token check does not. The template's `auth` middleware and `TokenVerifier` port are replaced by rsauth in such a project.
+- **Routes and guard.** Projects mount rsauth's axum router (for example at `/api/auth`) and put rsauth's guard in front of their protected routes. The guard reloads the account on every request, so disabled accounts and revoked sessions lose access at once. Fileso's file routes also admit access tokens and trusted networks, so they use a gate built on the same rsauth services ([ADR-007](./007-file-server.md)).
 - **Web app.** The web app uses `@rsauth/contracts` for types, Zod schemas, route paths, and error codes ([ADR-004](./004-contracts-and-type-sharing.md)). It does not copy rsauth's DTOs into the project's own contracts.
 - **Tests.** Tests use rsauth's `testing` feature (the real services, router, and guard on in-memory fakes), so they need no database. Tests against Postgres stay behind `#[ignore]` like the project's own.
 
@@ -53,7 +53,6 @@ The step-by-step wiring lives in rsauth's [integration guide](https://github.com
 
 ### Neutral
 
-- The template itself stays free of authentication: rsauth is not a dependency here, and the `TokenVerifier` port and its two adapters remain for projects without auth or with a gateway in front.
 - A project that needs a method rsauth lacks adds it to rsauth, not to the project.
 
 ## Alternatives Considered
@@ -63,7 +62,6 @@ The step-by-step wiring lives in rsauth's [integration guide](https://github.com
 | Authentication built in each project | Duplicated, security-sensitive code that drifts; fixes do not reach other projects |
 | A hosted identity provider only, with no local accounts | Not every deployment has one, self-hosted projects need local accounts, and roles and administration would still be per project; rsauth already accepts Microsoft and OpenID Connect providers when one exists |
 | Other Rust auth crates | None covers sign-in, sessions, lockout, roles, and administration on sqlx, Postgres, and axum with matching versions and a typed web package; adapting one would be its own project |
-| Wrap rsauth in a `TokenVerifier` adapter behind the template's `auth` middleware | Keeps a second guard, loses rsauth's routes and role checks, and adds code that only forwards calls |
 
 ## References
 
