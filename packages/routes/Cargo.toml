@@ -1,0 +1,31 @@
+[package]
+name = "fileso-routes"
+description = "HTTP routes for files: the JSON API, tus uploads and WebDAV. Mounted by the server and by devices."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+axum = { workspace = true }
+base64 = { workspace = true }
+dav-server = { workspace = true }
+fileso-contracts = { workspace = true }
+fileso-core = { workspace = true }
+fileso-middleware = { workspace = true }
+futures-util = { workspace = true }
+jiff = { workspace = true }
+mime_guess = { workspace = true }
+serde = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+utoipa = { workspace = true }
+utoipa-axum = { workspace = true }
+uuid = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["test-util"] }
+
+[lints]
+workspace = true

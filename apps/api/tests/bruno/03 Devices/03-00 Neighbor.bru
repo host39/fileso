@@ -1,0 +1,22 @@
+meta {
+  name: 03-00 Neighbor
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/devices
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq FORBIDDEN
+}
+
+docs {
+  **Endpoint:** `GET /api/devices`
+
+  **This test verifies:** a caller on a listed network, who may use a share, learns nothing about devices.
+}

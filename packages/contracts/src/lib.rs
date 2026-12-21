@@ -7,12 +7,14 @@
 //! JSON fields are camelCase on the wire. This crate must not depend on core, database, or
 //! HTTP framework crates.
 
+pub mod devices;
 pub mod envelopes;
 pub mod error;
 pub mod files;
 pub mod health;
 pub mod uploads;
 
+pub use crate::devices::{DeviceDto, RegisterDeviceRequest, RegisteredDevice};
 pub use crate::envelopes::{DetailsResponse, ListResponse};
 pub use crate::error::ErrorResponse;
 pub use crate::files::{

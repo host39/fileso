@@ -8,9 +8,9 @@ use fileso_core::{EntryPath, Place, Upload, UploadState};
 use fileso_middleware::{FileCaller, HttpError, JsonBody};
 use jiff::Timestamp;
 
-use crate::config::AppState;
-use crate::routes::files::replace;
-use crate::routes::uploads::upload_id;
+use crate::FilesState;
+use crate::files::replace;
+use crate::uploads::upload_id;
 
 fn upload_dto(upload: &Upload) -> UploadDto {
     let (status, problem) = match &upload.state {
@@ -47,7 +47,7 @@ fn upload_dto(upload: &Upload) -> UploadDto {
     )
 )]
 pub async fn list(
-    State(state): State<AppState>,
+    State(state): State<FilesState>,
     FileCaller(caller): FileCaller,
 ) -> Result<Json<ListResponse<UploadDto>>, HttpError> {
     let uploads = state.uploads.list(caller).await?;
@@ -69,7 +69,7 @@ pub async fn list(
     )
 )]
 pub async fn details(
-    State(state): State<AppState>,
+    State(state): State<FilesState>,
     FileCaller(caller): FileCaller,
     Path(id): Path<String>,
 ) -> Result<Json<DetailsResponse<UploadDto>>, HttpError> {
@@ -92,7 +92,7 @@ pub async fn details(
     )
 )]
 pub async fn finish(
-    State(state): State<AppState>,
+    State(state): State<FilesState>,
     FileCaller(caller): FileCaller,
     Path(id): Path<String>,
     JsonBody(input): JsonBody<FinishUploadRequest>,

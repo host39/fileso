@@ -15,14 +15,14 @@ pub struct Shares {
 
 #[derive(Debug, thiserror::Error)]
 pub enum SharesError {
-    #[error("api.config.shares.unreadable {path}: {source}")]
+    #[error("storage.shares.unreadable {path}: {source}")]
     Read {
         path: PathBuf,
         source: std::io::Error,
     },
-    #[error("api.config.shares.invalid {0}")]
+    #[error("storage.shares.invalid {0}")]
     Parse(#[from] toml::de::Error),
-    #[error("api.config.shares.invalid share '{name}': {reason}")]
+    #[error("storage.shares.invalid share '{name}': {reason}")]
     Share { name: String, reason: String },
 }
 

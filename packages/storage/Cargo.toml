@@ -14,8 +14,12 @@ cap-std = { workspace = true }
 fileso-core = { workspace = true }
 futures-util = { workspace = true }
 rustix = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
 tokio = { workspace = true, features = ["fs", "io-util", "rt"] }
 tokio-util = { workspace = true }
+toml = { workspace = true }
 tracing = { workspace = true }
 uuid = { workspace = true, features = ["v4"] }
 

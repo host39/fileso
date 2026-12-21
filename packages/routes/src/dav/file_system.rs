@@ -105,7 +105,7 @@ fn fs_error(error: DomainError) -> FsError {
     match &error {
         DomainError::EntityNotFound { .. } => FsError::NotFound,
         DomainError::Internal { .. } => {
-            tracing::error!(error = %error, source = ?std::error::Error::source(&error), "api.dav.failed");
+            tracing::error!(error = %error, source = ?std::error::Error::source(&error), "routes.dav.failed");
             FsError::GeneralFailure
         }
         error if matches!(error.code(), "ENTRY_EXISTS" | "FOLDER_NOT_EMPTY") => FsError::Exists,

@@ -13,9 +13,8 @@ use std::task::{Context, Poll};
 use std::time::Duration;
 
 use axum::body::{Body, BodyDataStream, Bytes};
-use axum::extract::{ConnectInfo, FromRequestParts, Request, State};
+use axum::extract::{ConnectInfo, Request, State};
 use axum::http::header::{AUTHORIZATION, HOST, WWW_AUTHENTICATE};
-use axum::http::request::Parts;
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode};
 use axum::middleware::Next;
 use axum::response::Response;
@@ -25,6 +24,7 @@ use fileso_core::{Caller, FileService};
 use futures_core::Stream;
 use rsauth::{AuthError, Role, RsAuth, Scope, bearer, client_ip};
 
+use crate::caller::FileCaller;
 use crate::error_handler::HttpError;
 
 const FORWARDED_FOR: &str = "x-forwarded-for";
@@ -136,7 +136,7 @@ pub async fn gate(
         }
         None => gate.neighbor(&request).ok_or(AuthError::Unauthorized)?,
     };
-    request.extensions_mut().insert(Identified(caller));
+    request.extensions_mut().insert(FileCaller(caller));
     Ok(next.run(request).await)
 }
 
@@ -212,25 +212,6 @@ fn password(header: &str) -> Option<String> {
     let decoded = BASE64_STANDARD.decode(credentials.trim()).ok()?;
     let (_, password) = std::str::from_utf8(&decoded).ok()?.split_once(':')?;
     Some(password.to_owned())
-}
-
-#[derive(Clone, Copy)]
-struct Identified(Caller);
-
-/// The caller of a route behind [`gate`].
-#[derive(Clone, Copy, Debug)]
-pub struct FileCaller(pub Caller);
-
-impl<S: Send + Sync> FromRequestParts<S> for FileCaller {
-    type Rejection = HttpError;
-
-    async fn from_request_parts(parts: &mut Parts, _state: &S) -> Result<Self, Self::Rejection> {
-        parts
-            .extensions
-            .get::<Identified>()
-            .map(|Identified(caller)| Self(*caller))
-            .ok_or_else(|| AuthError::internal("middleware.gate.missing", "no gate").into())
-    }
 }
 
 impl From<AuthError> for HttpError {

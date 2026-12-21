@@ -48,11 +48,12 @@ While no account exists, the server logs a setup token as `rsauth.setup.token-is
 - Set `AUTH_TRUSTED_PROXIES` to the address the proxy connects from. Without it, sign-in limits count all clients as one, and shares opened to a network refuse everyone who comes through the proxy.
 - Pass the original `Host` header on, and replace `X-Forwarded-For` instead of accepting the value a client sent.
 - Allow request bodies of any size and turn request and response buffering off, otherwise the proxy stores each large file before passing it on. For nginx these are `client_max_body_size 0`, `proxy_request_buffering off` and `proxy_buffering off`.
+- Let [devices](./devices.md#behind-a-reverse-proxy) upgrade their connection.
 - Raise the proxy's read timeout. Copying a large folder answers when the copy is done.
 
 ### Limits
 
-The server closes a connection that has not sent its request headers within 10 seconds and holds at most 1,024 connections at once (more wait to be accepted). It answers `408` with `REQUEST_TIMEOUT` when a request takes longer than 30 seconds. Uploads, downloads, copies, moves and deletions are exempt: an upload ends when it sends nothing for 60 seconds. The values are in `apps/api/src/helpers/serve.rs`, `packages/middleware/src/deadline.rs` and `apps/api/src/routes/files/content.rs`.
+The server closes a connection that has not sent its request headers within 10 seconds and holds at most 1,024 connections at once (more wait to be accepted). It answers `408` with `REQUEST_TIMEOUT` when a request takes longer than 30 seconds. Uploads, downloads, copies, moves and deletions are exempt: an upload ends when it sends nothing for 60 seconds. The values are in `apps/api/src/helpers/serve.rs`, `packages/middleware/src/deadline.rs` and `packages/routes/src/files/content.rs`.
 
 ## Migrations
 

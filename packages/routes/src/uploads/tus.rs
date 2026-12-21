@@ -16,9 +16,9 @@ use fileso_middleware::{FileCaller, HttpError};
 use jiff::Timestamp;
 use jiff::fmt::rfc2822;
 
-use crate::config::AppState;
-use crate::routes::files::{incoming, place, text};
-use crate::routes::uploads::upload_id;
+use crate::FilesState;
+use crate::files::{incoming, place, text};
+use crate::uploads::upload_id;
 
 const VERSION: &str = "1.0.0";
 const TUS_RESUMABLE: HeaderName = HeaderName::from_static("tus-resumable");
@@ -50,7 +50,7 @@ type Answer = Result<(StatusCode, HeaderMap), HttpError>;
     )
 )]
 pub async fn create(
-    State(state): State<AppState>,
+    State(state): State<FilesState>,
     FileCaller(caller): FileCaller,
     headers: HeaderMap,
 ) -> Answer {
@@ -74,8 +74,8 @@ pub async fn create(
     };
     let upload = state.uploads.create(caller, new).await?;
     let mut answer = progress(&upload);
-    let location = HeaderValue::from_str(&format!("/api/uploads/{}", upload.id()))
-        .map_err(|error| DomainError::internal("api.uploads.location.invalid", error))?;
+    let location = HeaderValue::from_str(&format!("{}/uploads/{}", state.api, upload.id()))
+        .map_err(|error| DomainError::internal("routes.uploads.location.invalid", error))?;
     answer.insert(LOCATION, location);
     Ok((StatusCode::CREATED, answer))
 }
@@ -93,7 +93,7 @@ pub async fn create(
     )
 )]
 pub async fn offset(
-    State(state): State<AppState>,
+    State(state): State<FilesState>,
     FileCaller(caller): FileCaller,
     Path(id): Path<String>,
     headers: HeaderMap,
@@ -125,7 +125,7 @@ pub async fn offset(
     )
 )]
 pub async fn append(
-    State(state): State<AppState>,
+    State(state): State<FilesState>,
     FileCaller(caller): FileCaller,
     Path(id): Path<String>,
     headers: HeaderMap,
@@ -149,7 +149,7 @@ pub async fn append(
     });
     let upload = received
         .await
-        .map_err(|error| DomainError::internal("api.uploads.append.failed", error))?
+        .map_err(|error| DomainError::internal("routes.uploads.append.failed", error))?
         .map_err(|error| match error {
             DomainError::BusinessRule {
                 ref message,
@@ -175,7 +175,7 @@ pub async fn append(
     )
 )]
 pub async fn cancel(
-    State(state): State<AppState>,
+    State(state): State<FilesState>,
     FileCaller(caller): FileCaller,
     Path(id): Path<String>,
     headers: HeaderMap,

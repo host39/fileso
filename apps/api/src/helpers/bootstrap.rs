@@ -5,14 +5,14 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use axum::Router;
-use fileso_core::{BoxError, FileService, UploadService};
+use fileso_core::{BoxError, DeviceService, FileService, UploadService};
 use fileso_database::operations::migrate;
-use fileso_database::{DbPool, Env, SqlxUploadRepository};
+use fileso_database::{DbPool, Env, SqlxDeviceRepository, SqlxUploadRepository};
 use fileso_logger::LoggerOptions;
-use fileso_storage::LocalStore;
+use fileso_storage::{LocalStore, Shares};
 use rsauth::{AuthConfig, RsAuth};
 
-use crate::config::{AppConfig, Shares};
+use crate::config::AppConfig;
 use crate::{AppDependencies, create_app};
 
 /// How often expired sessions, old sign-in failures and abandoned uploads are deleted.
@@ -50,6 +50,7 @@ impl ApiContext {
         let files = Arc::new(FileService::new(shares.shares, store.clone()));
         let repository = Arc::new(SqlxUploadRepository::new(db.clone()));
         let uploads = Arc::new(UploadService::new(files.clone(), store, repository));
+        let devices = DeviceService::new(Arc::new(SqlxDeviceRepository::new(db.clone())));
         tokio::spawn(purge(auth.clone(), uploads.clone()));
 
         let app = create_app(AppDependencies {
@@ -58,6 +59,7 @@ impl ApiContext {
             auth,
             files,
             uploads,
+            devices: Arc::new(devices),
         });
         Ok(Self { config, app, db })
     }

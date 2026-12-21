@@ -6,16 +6,20 @@
 pub mod config;
 pub mod helpers;
 pub mod routes;
+#[cfg(test)]
+mod tests;
 
 use std::sync::Arc;
 
 use axum::Router;
 use axum::middleware::{from_fn, from_fn_with_state};
-use fileso_core::{FileService, UploadService};
+use fileso_core::{DeviceService, FileService, UploadService};
 use fileso_database::DbPool;
 use fileso_middleware::{
     CorsOptions, Gate, basic_auth, cors, not_found, request_id, request_logger, security_headers,
 };
+use fileso_routes::FilesState;
+use fileso_tunnel::Hub;
 use rsauth::RsAuth;
 
 pub use crate::config::{AppConfig, AppState};
@@ -26,6 +30,7 @@ pub struct AppDependencies {
     pub auth: RsAuth,
     pub files: Arc<FileService>,
     pub uploads: Arc<UploadService>,
+    pub devices: Arc<DeviceService>,
 }
 
 pub fn create_app(dependencies: AppDependencies) -> Router {
@@ -35,6 +40,7 @@ pub fn create_app(dependencies: AppDependencies) -> Router {
         auth,
         files,
         uploads,
+        devices,
     } = dependencies;
 
     let cors_options = CorsOptions {
@@ -49,14 +55,21 @@ pub fn create_app(dependencies: AppDependencies) -> Router {
     let state = AppState {
         config: Arc::new(config),
         db,
+        devices,
+        hub: Hub::default(),
+    };
+    let files = FilesState {
         files,
         uploads,
+        api: "/api".into(),
+        dav: "/dav".into(),
     };
 
-    let dav = routes::dav::router()
+    let dav = fileso_routes::dav::router(files.clone())
+        .merge(routes::devices::dav())
         .layer(from_fn_with_state(gate.clone(), fileso_middleware::gate))
         .layer(from_fn(basic_auth));
-    let (router, openapi) = routes::router(&auth, gate).split_for_parts();
+    let (router, openapi) = routes::router(&auth, gate, files).split_for_parts();
     let router = router.fallback(not_found);
     #[cfg(feature = "docs")]
     let router = if state.config.environment.is_local() {

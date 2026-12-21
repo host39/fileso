@@ -15,13 +15,13 @@ Maps each item in [requirements.md](./requirements.md) to an issue or an explici
 | Direct transfer or relay through the server, and iOS platform limits | [ADR-009](../adr/009-transfer-routes-and-ios.md) | Done ([#9](https://github.com/host39/fileso/issues/9)) |
 | iOS file and transfer workflows | [#10](https://github.com/host39/fileso/issues/10) | Waits for the owner |
 | Shared locations in Dolphin, Thunar if feasible | [File managers](../file-managers.md) | Done ([#11](https://github.com/host39/fileso/issues/11)) |
-| Optional device registration, chosen folders per device, online state | [#12](https://github.com/host39/fileso/issues/12) | Open |
+| Optional device registration, chosen folders per device, online state | [Devices](../devices.md) | Server, API and Linux done ([#12](https://github.com/host39/fileso/issues/12)). The web app follows with [#6](https://github.com/host39/fileso/issues/6), Android folders with [#8](https://github.com/host39/fileso/issues/8) |
 | Nextcloud, OneDrive, Google Drive and native desktop plugins | [#13](https://github.com/host39/fileso/issues/13) | Deferred |
 | Synchronized endpoints and credentials | None. End-to-end encryption is required if it is ever added | Deferred |
 | Public links, multi-user collaboration, Windows and macOS explorers | None | Out of scope |
 | Validate: offline browse without sign-in | [#7](https://github.com/host39/fileso/issues/7) | Open |
-| Validate: a large transfer that recovers | `apps/api/src/routes/uploads/tests.rs` | Done ([#5](https://github.com/host39/fileso/issues/5)) |
-| Validate: a refused write to a read-only share | `refuses_every_write_to_a_read_only_share` in `apps/api/src/routes/files/tests.rs` | Done ([#4](https://github.com/host39/fileso/issues/4)) |
+| Validate: a large transfer that recovers | `apps/api/src/tests/uploads.rs` | Done ([#5](https://github.com/host39/fileso/issues/5)) |
+| Validate: a refused write to a read-only share | `refuses_every_write_to_a_read_only_share` in `apps/api/src/tests/files.rs` | Done ([#4](https://github.com/host39/fileso/issues/4)) |
 
 ## Notes
 

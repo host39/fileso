@@ -6,7 +6,9 @@
 //!
 //! This crate must not depend on `fileso-database`.
 
+#[cfg(feature = "accounts")]
 pub mod auth;
+pub mod caller;
 pub mod cors;
 pub mod deadline;
 pub mod error_handler;
@@ -15,7 +17,9 @@ pub mod headers;
 pub mod request_id;
 pub mod request_logger;
 
-pub use crate::auth::{FileCaller, Gate, basic_auth, gate};
+#[cfg(feature = "accounts")]
+pub use crate::auth::{Gate, basic_auth, gate};
+pub use crate::caller::FileCaller;
 pub use crate::cors::{CorsOptions, cors, origin};
 pub use crate::deadline::{REQUEST_TIMEOUT, deadline};
 pub use crate::error_handler::{HttpError, not_found};

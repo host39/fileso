@@ -4,6 +4,7 @@
 
 import type { CopyResult } from "@contracts/generated/CopyResult";
 import type { CreateFolderRequest } from "@contracts/generated/CreateFolderRequest";
+import type { DeviceDto } from "@contracts/generated/DeviceDto";
 import type { EntryDto } from "@contracts/generated/EntryDto";
 import type { EntryType } from "@contracts/generated/EntryType";
 import type { ErrorResponse } from "@contracts/generated/ErrorResponse";
@@ -11,6 +12,8 @@ import type { FinishUploadRequest } from "@contracts/generated/FinishUploadReque
 import type { HealthResponse } from "@contracts/generated/HealthResponse";
 import type { PlaceDto } from "@contracts/generated/PlaceDto";
 import type { ReadyResponse } from "@contracts/generated/ReadyResponse";
+import type { RegisterDeviceRequest } from "@contracts/generated/RegisterDeviceRequest";
+import type { RegisteredDevice } from "@contracts/generated/RegisteredDevice";
 import type { RootResponse } from "@contracts/generated/RootResponse";
 import type { ShareAccess } from "@contracts/generated/ShareAccess";
 import type { ShareDto } from "@contracts/generated/ShareDto";
@@ -23,6 +26,7 @@ import { z } from "zod";
 export type { CopyResult } from "@contracts/generated/CopyResult";
 export type { CreateFolderRequest } from "@contracts/generated/CreateFolderRequest";
 export type { DetailsResponse } from "@contracts/generated/DetailsResponse";
+export type { DeviceDto } from "@contracts/generated/DeviceDto";
 export type { EntryDto } from "@contracts/generated/EntryDto";
 export type { EntryType } from "@contracts/generated/EntryType";
 export type { ErrorResponse } from "@contracts/generated/ErrorResponse";
@@ -31,6 +35,8 @@ export type { HealthResponse } from "@contracts/generated/HealthResponse";
 export type { ListResponse } from "@contracts/generated/ListResponse";
 export type { PlaceDto } from "@contracts/generated/PlaceDto";
 export type { ReadyResponse } from "@contracts/generated/ReadyResponse";
+export type { RegisterDeviceRequest } from "@contracts/generated/RegisterDeviceRequest";
+export type { RegisteredDevice } from "@contracts/generated/RegisteredDevice";
 export type { RootResponse } from "@contracts/generated/RootResponse";
 export type { ShareAccess } from "@contracts/generated/ShareAccess";
 export type { ShareDto } from "@contracts/generated/ShareDto";
@@ -142,3 +148,20 @@ export const finishUploadRequestSchema = z.object({
   path: z.string(),
   overwrite: z.boolean(),
 }) satisfies z.ZodType<FinishUploadRequest>;
+
+export const deviceSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  online: z.boolean(),
+  createdAt: z.iso.datetime(),
+  seenAt: z.iso.datetime().nullable(),
+}) satisfies z.ZodType<DeviceDto>;
+
+export const registerDeviceRequestSchema = z.object({
+  name: z.string().trim().min(1).max(64),
+}) satisfies z.ZodType<RegisterDeviceRequest>;
+
+export const registeredDeviceSchema = z.object({
+  device: deviceSchema,
+  key: z.string(),
+}) satisfies z.ZodType<RegisteredDevice>;

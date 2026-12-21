@@ -1,0 +1,30 @@
+[package]
+name = "fileso-tunnel"
+description = "The connection a device opens to the server, through which the server reaches the device's shares."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[features]
+# The device's end. The server leaves it out, and with it the TLS client.
+agent = ["dep:fileso-core", "dep:fileso-middleware", "dep:fileso-routes", "dep:rustls", "dep:thiserror", "dep:tokio-rustls", "dep:utoipa-axum", "hyper/http1", "tokio/net"]
+
+[dependencies]
+axum = { workspace = true }
+fileso-core = { workspace = true, optional = true }
+fileso-middleware = { workspace = true, optional = true }
+fileso-routes = { workspace = true, optional = true }
+hyper = { workspace = true, features = ["client", "http2", "server"] }
+hyper-util = { workspace = true, features = ["service", "tokio"] }
+rustls = { workspace = true, optional = true }
+thiserror = { workspace = true, optional = true }
+tokio = { workspace = true }
+tokio-rustls = { workspace = true, optional = true }
+tracing = { workspace = true }
+utoipa-axum = { workspace = true, optional = true }
+uuid = { workspace = true }
+
+[lints]
+workspace = true

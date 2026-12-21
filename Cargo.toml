@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["apps/api", "packages/*"]
+members = ["apps/api", "apps/device", "packages/*"]
 # The Tauri apps and `packages/native` are their own workspace (`packages/native/README.md`).
 exclude = ["apps/apk", "apps/dap", "apps/ios", "packages/native"]
 
@@ -18,7 +18,9 @@ fileso-core = { path = "packages/core" }
 fileso-database = { path = "packages/database" }
 fileso-logger = { path = "packages/logger" }
 fileso-middleware = { path = "packages/middleware" }
+fileso-routes = { path = "packages/routes" }
 fileso-storage = { path = "packages/storage" }
+fileso-tunnel = { path = "packages/tunnel" }
 
 # Authentication (https://github.com/atb00ker/rsauth): pinned to a commit until the first release
 # tag. Each member enables only the features it uses.
@@ -44,13 +46,18 @@ ipnet = "2.12.0"
 # The 0.2 line, which rsauth uses too.
 jiff = { version = "0.2.46", default-features = false, features = ["std"] }
 mime_guess = { version = "2.0.5", default-features = false }
+# The TLS client of a device, on aws-lc-rs for hybrid post-quantum key exchange.
+rustls = { version = "0.23.46", default-features = false, features = ["aws-lc-rs", "logging", "prefer-post-quantum", "std", "tls12"] }
+rustls-native-certs = "0.8.2"
 rustix = { version = "1.1.3", features = ["fs"] }
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.145"
+sha2 = "0.11.0"
 sqlx = { version = "0.9.1", default-features = false }
 tempfile = "3.23.0"
 thiserror = "2.0.17"
 tokio = { version = "1.48.0", features = ["macros", "rt-multi-thread", "net", "signal", "time"] }
+tokio-rustls = { version = "0.26.4", default-features = false }
 tokio-util = { version = "0.7.16", features = ["io"] }
 toml = { version = "1.0.0", default-features = false, features = ["parse", "serde"] }
 tower = "0.5.2"

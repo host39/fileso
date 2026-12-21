@@ -9,6 +9,8 @@ pub mod domains;
 pub mod ports;
 pub mod shared;
 
+// Devices of the owner
+pub use crate::domains::devices::{Device, DeviceKey, DeviceName, DeviceRepository, DeviceService};
 // Files in shared folders
 pub use crate::domains::files::{
     Access, ByteStream, Caller, Copied, Entry, EntryKind, EntryPath, FileService, FileStore,
