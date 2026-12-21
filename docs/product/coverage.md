@@ -4,7 +4,7 @@ Maps each item in [requirements.md](./requirements.md) to an issue or an explici
 
 | Requirement | Covered by | State |
 | --- | --- | --- |
-| Product boundaries: no public sharing, no replacement desktop explorer, HTTP not mandatory | [#3](https://github.com/host39/fileso/issues/3) | Open |
+| Product boundaries: no public sharing, no replacement desktop explorer, HTTP not mandatory | [ADR-006](../adr/006-product-and-protocol-boundaries.md) | Done ([#3](https://github.com/host39/fileso/issues/3)) |
 | Self-hosted Docker server with headless, scoped, read-only or read-write shares | [#4](https://github.com/host39/fileso/issues/4) | Open |
 | Browse, open, copy, upload, download, create and delete over the API | [#4](https://github.com/host39/fileso/issues/4) | Open |
 | Optional sign-in for trusted local use, strong authorization for remote access | [#4](https://github.com/host39/fileso/issues/4) | Open |
