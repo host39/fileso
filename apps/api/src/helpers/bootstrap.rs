@@ -5,9 +5,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use axum::Router;
-use fileso_core::{BoxError, FileService};
+use fileso_core::{BoxError, FileService, UploadService};
 use fileso_database::operations::migrate;
-use fileso_database::{DbPool, Env};
+use fileso_database::{DbPool, Env, SqlxUploadRepository};
 use fileso_logger::LoggerOptions;
 use fileso_storage::LocalStore;
 use rsauth::{AuthConfig, RsAuth};
@@ -15,7 +15,7 @@ use rsauth::{AuthConfig, RsAuth};
 use crate::config::{AppConfig, Shares};
 use crate::{AppDependencies, create_app};
 
-/// How often expired sessions and old sign-in failures are deleted.
+/// How often expired sessions, old sign-in failures and abandoned uploads are deleted.
 const PURGE_INTERVAL: Duration = Duration::from_secs(60 * 60);
 
 pub struct ApiContext {
@@ -46,28 +46,33 @@ impl ApiContext {
             .config(auth_config)
             .build()
             .await?;
-        tokio::spawn(purge(auth.clone()));
+        let store = Arc::new(open_shares(&shares));
+        let files = Arc::new(FileService::new(shares.shares, store.clone()));
+        let repository = Arc::new(SqlxUploadRepository::new(db.clone()));
+        let uploads = Arc::new(UploadService::new(files.clone(), store, repository));
+        tokio::spawn(purge(auth.clone(), uploads.clone()));
 
         let app = create_app(AppDependencies {
             config: config.clone(),
             db: db.clone(),
             auth,
-            files: file_service(shares),
+            files,
+            uploads,
         });
         Ok(Self { config, app, db })
     }
 }
 
-fn file_service(shares: Shares) -> Arc<FileService> {
+fn open_shares(shares: &Shares) -> LocalStore {
     if shares.shares.is_empty() {
         tracing::warn!("api.shares.none");
     }
-    let store = LocalStore::new(shares.folders);
+    let store = LocalStore::new(shares.folders.clone());
     // Not fatal: the disk of one share must not take the others down.
     for share in store.unavailable() {
         tracing::warn!(share = %share, "api.shares.unavailable");
     }
-    Arc::new(FileService::new(shares.shares, Arc::new(store)))
+    store
 }
 
 /// rsauth's variables. Access tokens are on unless the operator turns them off, because file
@@ -79,13 +84,18 @@ fn auth_vars(env: &Env) -> HashMap<String, String> {
     vars
 }
 
-async fn purge(auth: RsAuth) {
+async fn purge(auth: RsAuth, uploads: Arc<UploadService>) {
     let mut hourly = tokio::time::interval(PURGE_INTERVAL);
     loop {
         hourly.tick().await;
-        match auth.service().purge().await {
-            Ok(removed) => tracing::debug!(removed, "api.auth.purged"),
-            Err(error) => tracing::warn!(error = %error, "api.auth.purge.failed"),
-        }
+        report("accounts", auth.service().purge().await);
+        report("uploads", uploads.purge().await);
+    }
+}
+
+fn report(what: &str, purged: Result<u64, impl std::error::Error>) {
+    match purged {
+        Ok(removed) => tracing::debug!(what, removed, "api.purged"),
+        Err(error) => tracing::warn!(what, error = %error, "api.purge.failed"),
     }
 }

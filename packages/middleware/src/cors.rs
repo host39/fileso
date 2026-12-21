@@ -4,8 +4,10 @@
 //! the browser sends it), or, with `allow_localhost`, when it is `localhost` / `127.0.0.1` over
 //! HTTP on any port.
 
-use axum::http::header::{ACCEPT_RANGES, CONTENT_DISPOSITION, CONTENT_LENGTH, CONTENT_RANGE, ETAG};
-use axum::http::{HeaderValue, Method};
+use axum::http::header::{
+    ACCEPT_RANGES, CONTENT_DISPOSITION, CONTENT_LENGTH, CONTENT_RANGE, ETAG, LOCATION,
+};
+use axum::http::{HeaderName, HeaderValue, Method};
 use tower_http::cors::{AllowHeaders, AllowOrigin, CorsLayer};
 
 use crate::request_id::REQUEST_ID_HEADER;
@@ -44,6 +46,11 @@ pub fn cors(options: CorsOptions) -> CorsLayer {
             CONTENT_LENGTH,
             CONTENT_RANGE,
             ETAG,
+            LOCATION,
+            HeaderName::from_static("tus-resumable"),
+            HeaderName::from_static("upload-expires"),
+            HeaderName::from_static("upload-length"),
+            HeaderName::from_static("upload-offset"),
         ])
 }
 

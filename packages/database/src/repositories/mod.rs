@@ -1,5 +1,8 @@
 //! `sqlx` implementations of the repository traits (ports) defined in `fileso-core`.
 //!
-//! Add one module per aggregate, for example `widgets/sqlx_widget_repository.rs` exposing
-//! `SqlxWidgetRepository`, and re-export it here. Map driver errors with
+//! One module per aggregate, re-exported here. Map driver errors with
 //! `DomainError::internal("database.<area>.<operation>.failed", error)`.
+
+mod sqlx_upload_repository;
+
+pub use crate::repositories::sqlx_upload_repository::SqlxUploadRepository;

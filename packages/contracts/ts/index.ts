@@ -7,6 +7,7 @@ import type { CreateFolderRequest } from "@contracts/generated/CreateFolderReque
 import type { EntryDto } from "@contracts/generated/EntryDto";
 import type { EntryType } from "@contracts/generated/EntryType";
 import type { ErrorResponse } from "@contracts/generated/ErrorResponse";
+import type { FinishUploadRequest } from "@contracts/generated/FinishUploadRequest";
 import type { HealthResponse } from "@contracts/generated/HealthResponse";
 import type { PlaceDto } from "@contracts/generated/PlaceDto";
 import type { ReadyResponse } from "@contracts/generated/ReadyResponse";
@@ -14,6 +15,9 @@ import type { RootResponse } from "@contracts/generated/RootResponse";
 import type { ShareAccess } from "@contracts/generated/ShareAccess";
 import type { ShareDto } from "@contracts/generated/ShareDto";
 import type { TransferRequest } from "@contracts/generated/TransferRequest";
+import type { UploadDto } from "@contracts/generated/UploadDto";
+import type { UploadProblem } from "@contracts/generated/UploadProblem";
+import type { UploadStatus } from "@contracts/generated/UploadStatus";
 import { z } from "zod";
 
 export type { CopyResult } from "@contracts/generated/CopyResult";
@@ -22,6 +26,7 @@ export type { DetailsResponse } from "@contracts/generated/DetailsResponse";
 export type { EntryDto } from "@contracts/generated/EntryDto";
 export type { EntryType } from "@contracts/generated/EntryType";
 export type { ErrorResponse } from "@contracts/generated/ErrorResponse";
+export type { FinishUploadRequest } from "@contracts/generated/FinishUploadRequest";
 export type { HealthResponse } from "@contracts/generated/HealthResponse";
 export type { ListResponse } from "@contracts/generated/ListResponse";
 export type { PlaceDto } from "@contracts/generated/PlaceDto";
@@ -30,6 +35,9 @@ export type { RootResponse } from "@contracts/generated/RootResponse";
 export type { ShareAccess } from "@contracts/generated/ShareAccess";
 export type { ShareDto } from "@contracts/generated/ShareDto";
 export type { TransferRequest } from "@contracts/generated/TransferRequest";
+export type { UploadDto } from "@contracts/generated/UploadDto";
+export type { UploadProblem } from "@contracts/generated/UploadProblem";
+export type { UploadStatus } from "@contracts/generated/UploadStatus";
 
 export const REQUEST_ID_HEADER = "X-Request-Id";
 
@@ -107,3 +115,30 @@ export const copyResultSchema = z.object({
   entry: entrySchema,
   skipped: z.number().int().nonnegative(),
 }) satisfies z.ZodType<CopyResult>;
+
+export const uploadStatusSchema = z.enum([
+  "receiving",
+  "blocked",
+  "finished",
+]) satisfies z.ZodType<UploadStatus>;
+
+export const uploadProblemSchema = z.object({
+  code: z.string(),
+  message: z.string(),
+}) satisfies z.ZodType<UploadProblem>;
+
+export const uploadSchema = z.object({
+  id: z.uuid(),
+  share: z.string(),
+  path: z.string(),
+  size: z.number().int().nonnegative(),
+  received: z.number().int().nonnegative(),
+  status: uploadStatusSchema,
+  problem: uploadProblemSchema.nullable(),
+  expiresAt: z.iso.datetime(),
+}) satisfies z.ZodType<UploadDto>;
+
+export const finishUploadRequestSchema = z.object({
+  path: z.string(),
+  overwrite: z.boolean(),
+}) satisfies z.ZodType<FinishUploadRequest>;

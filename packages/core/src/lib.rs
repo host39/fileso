@@ -14,6 +14,10 @@ pub use crate::domains::files::{
     Access, ByteStream, Caller, Copied, Entry, EntryKind, EntryPath, FileService, FileStore,
     OpenFile, Place, Replace, STAGING_PREFIX, Share, ShareName,
 };
+// Resumable uploads
+pub use crate::domains::uploads::{
+    NewUpload, OpenPart, Part, PartStore, Upload, UploadRepository, UploadService, UploadState,
+};
 // Ports (interfaces implemented by adapters in other crates)
 pub use crate::ports::logger::LogLevel;
 // Shared errors and types

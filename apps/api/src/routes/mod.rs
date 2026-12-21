@@ -4,6 +4,7 @@
 pub mod docs;
 pub mod files;
 pub mod health;
+pub mod uploads;
 
 use axum::middleware::{from_fn, from_fn_with_state};
 use fileso_contracts::ErrorResponse;
@@ -23,6 +24,7 @@ use crate::config::AppState;
     ),
     tags(
         (name = "files", description = "Shares, entries and file content"),
+        (name = "uploads", description = "Uploads that survive a dropped connection (tus 1.0)"),
         (name = "health", description = "Liveness and readiness checks")
     ),
     components(schemas(ErrorResponse))
@@ -32,9 +34,12 @@ pub struct ApiDoc;
 /// Every documented route, collected into one router plus the OpenAPI document. File transfers
 /// have no request deadline: they limit how long a client may be silent instead.
 pub fn router(auth: &RsAuth, files_gate: Gate) -> OpenApiRouter<AppState> {
-    let quick = files::router().layer(from_fn(deadline));
+    let quick = files::router()
+        .merge(uploads::router())
+        .layer(from_fn(deadline));
     let files = quick
         .merge(files::transfers())
+        .merge(uploads::transfers())
         .layer(from_fn_with_state(files_gate, gate));
     let accounts = auth.router().layer(from_fn(deadline));
     // utoipa fills `info.license` from the workspace `license` in Cargo.toml.

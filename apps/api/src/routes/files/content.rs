@@ -154,7 +154,7 @@ pub async fn upload(
 }
 
 /// The body of an upload. Any way it can break off counts as an interrupted upload.
-fn incoming(body: Body) -> ByteStream {
+pub fn incoming(body: Body) -> ByteStream {
     let chunks = body
         .into_data_stream()
         .map_err(|error| io::Error::new(io::ErrorKind::UnexpectedEof, error));
@@ -181,7 +181,7 @@ fn answer(
     Ok(response)
 }
 
-fn text<'a>(headers: &'a HeaderMap, name: &HeaderName) -> Option<&'a str> {
+pub fn text<'a>(headers: &'a HeaderMap, name: &HeaderName) -> Option<&'a str> {
     headers.get(name).and_then(|value| value.to_str().ok())
 }
 

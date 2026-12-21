@@ -9,6 +9,7 @@ license.workspace = true
 
 [dependencies]
 async-trait = { workspace = true }
+bytes = { workspace = true }
 cap-std = { workspace = true }
 fileso-core = { workspace = true }
 futures-util = { workspace = true }
@@ -19,7 +20,6 @@ tracing = { workspace = true }
 uuid = { workspace = true, features = ["v4"] }
 
 [dev-dependencies]
-bytes = { workspace = true }
 tempfile = { workspace = true }
 
 [lints]

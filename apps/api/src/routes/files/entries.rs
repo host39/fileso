@@ -5,14 +5,14 @@ use fileso_contracts::{
     CopyResult, CreateFolderRequest, DetailsResponse, EntryDto, ErrorResponse, ListResponse,
     ShareDto, TransferRequest,
 };
-use fileso_core::{PaginationOptions, Replace};
+use fileso_core::PaginationOptions;
 use fileso_middleware::{FileCaller, HttpError, JsonBody, QueryInput};
 use serde::Deserialize;
 use utoipa::IntoParams;
 
 use crate::config::AppState;
-use crate::routes::files::place;
 use crate::routes::files::serializer::{entry_dto, share_dto};
+use crate::routes::files::{place, replace};
 
 const DEFAULT_LIMIT: u32 = 200;
 const MAX_LIMIT: u32 = 1000;
@@ -222,12 +222,4 @@ pub async fn rename(
     Ok(Json(DetailsResponse {
         data: entry_dto(&entry),
     }))
-}
-
-fn replace(overwrite: bool) -> Replace {
-    if overwrite {
-        Replace::Always
-    } else {
-        Replace::Never
-    }
 }

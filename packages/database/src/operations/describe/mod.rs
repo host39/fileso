@@ -17,4 +17,8 @@ pub struct TableDoc {
     pub omitted_columns: &'static [OmittedColumn],
 }
 
-pub const SCHEMA_TABLES: &[TableDoc] = &[];
+pub const SCHEMA_TABLES: &[TableDoc] = &[TableDoc {
+    name: "uploads",
+    summary: "Unfinished and recently finished uploads. The bytes are in the shares",
+    omitted_columns: &[],
+}];

@@ -6,11 +6,12 @@ mod serializer;
 #[cfg(test)]
 mod tests;
 
-use fileso_core::{DomainResult, EntryPath, Place, ShareName};
+use fileso_core::{DomainResult, EntryPath, Place, Replace, ShareName};
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
 use crate::config::AppState;
+pub use crate::routes::files::content::{incoming, text};
 
 /// Routes that answer within the request deadline.
 pub fn router() -> OpenApiRouter<AppState> {
@@ -30,9 +31,17 @@ pub fn transfers() -> OpenApiRouter<AppState> {
         .routes(routes!(entries::rename))
 }
 
-fn place(share: &str, path: &str) -> DomainResult<Place> {
+pub fn place(share: &str, path: &str) -> DomainResult<Place> {
     Ok(Place::new(
         ShareName::parse(share)?,
         EntryPath::parse(path)?,
     ))
+}
+
+pub fn replace(overwrite: bool) -> Replace {
+    if overwrite {
+        Replace::Always
+    } else {
+        Replace::Never
+    }
 }

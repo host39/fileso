@@ -622,7 +622,9 @@ checksum = "28dea519a9695b9977216879a3ebfddf92f1c08c05d984f8996aecd6ecdc811d"
 name = "fileso-api"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
  "axum",
+ "base64 0.22.1",
  "fileso-contracts",
  "fileso-core",
  "fileso-database",
@@ -649,6 +651,7 @@ dependencies = [
  "utoipa",
  "utoipa-axum",
  "utoipa-swagger-ui",
+ "uuid",
 ]
 
 [[package]]
@@ -672,12 +675,14 @@ dependencies = [
  "serde_json",
  "thiserror",
  "tokio",
+ "uuid",
 ]
 
 [[package]]
 name = "fileso-database"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
  "fileso-core",
  "fileso-logger",
  "rsauth",
@@ -685,6 +690,7 @@ dependencies = [
  "thiserror",
  "tokio",
  "tracing",
+ "uuid",
 ]
 
 [[package]]

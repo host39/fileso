@@ -101,7 +101,7 @@ impl FileService {
     }
 
     /// A share the caller may not use looks like one that does not exist.
-    fn readable(&self, caller: Caller, place: &Place) -> DomainResult<&Share> {
+    pub(crate) fn readable(&self, caller: Caller, place: &Place) -> DomainResult<&Share> {
         self.shares
             .get(&place.share)
             .filter(|share| share.admits(caller))
@@ -109,7 +109,7 @@ impl FileService {
     }
 
     /// The share itself belongs to the operator: only what is in it can change.
-    fn changeable(&self, caller: Caller, place: &Place) -> DomainResult<()> {
+    pub(crate) fn changeable(&self, caller: Caller, place: &Place) -> DomainResult<()> {
         let share = self.readable(caller, place)?;
         if share.access == Access::ReadOnly {
             return Err(DomainError::forbidden(format!(
