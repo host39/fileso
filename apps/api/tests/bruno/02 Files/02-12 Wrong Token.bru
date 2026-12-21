@@ -1,0 +1,26 @@
+meta {
+  name: 02-12 Wrong Token
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/api/shares
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer wrong
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq UNAUTHORIZED
+}
+
+docs {
+  **Endpoint:** `GET /api/shares`
+
+  **This test verifies:** a wrong token is refused even on a listed network.
+}

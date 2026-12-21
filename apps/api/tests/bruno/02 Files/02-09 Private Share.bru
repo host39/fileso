@@ -1,0 +1,22 @@
+meta {
+  name: 02-09 Private Share
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/api/shares/private/entries
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq ENTITY_NOT_FOUND
+}
+
+docs {
+  **Endpoint:** `GET /api/shares/private/entries`
+
+  **This test verifies:** a share without a network list is hidden from callers who are not signed in.
+}

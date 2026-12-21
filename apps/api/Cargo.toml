@@ -22,8 +22,17 @@ fileso-core = { workspace = true }
 fileso-database = { workspace = true }
 fileso-logger = { workspace = true }
 fileso-middleware = { workspace = true }
+fileso-storage = { workspace = true }
+futures-util = { workspace = true }
+getrandom = { workspace = true }
+jiff = { workspace = true }
+mime_guess = { workspace = true }
+rsauth = { workspace = true, features = ["axum", "opaque", "password", "postgres"] }
+serde = { workspace = true }
 serde_json = { workspace = true }
+thiserror = { workspace = true }
 tokio = { workspace = true }
+toml = { workspace = true }
 tracing = { workspace = true }
 utoipa = { workspace = true }
 utoipa-axum = { workspace = true }
@@ -31,6 +40,10 @@ utoipa-swagger-ui = { workspace = true, optional = true }
 
 [dev-dependencies]
 http-body-util = { workspace = true }
+ipnet = { workspace = true }
+rsauth = { workspace = true, features = ["testing"] }
+tempfile = { workspace = true }
+tokio = { workspace = true, features = ["test-util"] }
 tower = { workspace = true, features = ["util"] }
 
 [lints]

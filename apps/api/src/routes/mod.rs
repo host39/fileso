@@ -2,9 +2,13 @@
 
 #[cfg(feature = "docs")]
 pub mod docs;
+pub mod files;
 pub mod health;
 
+use axum::middleware::{from_fn, from_fn_with_state};
 use fileso_contracts::ErrorResponse;
+use fileso_middleware::{Gate, deadline, gate};
+use rsauth::RsAuth;
 use utoipa::OpenApi;
 use utoipa_axum::router::OpenApiRouter;
 
@@ -15,15 +19,26 @@ use crate::config::AppState;
     info(
         title = "Fileso API",
         version = "0.0.0",
-        description = "HTTP API built from the Fileso starter."
+        description = "Files in the folders a server shares."
     ),
-    tags((name = "health", description = "Liveness and readiness checks")),
+    tags(
+        (name = "files", description = "Shares, entries and file content"),
+        (name = "health", description = "Liveness and readiness checks")
+    ),
     components(schemas(ErrorResponse))
 )]
 pub struct ApiDoc;
 
-/// Every documented route, collected into one router plus the OpenAPI document.
-pub fn router() -> OpenApiRouter<AppState> {
+/// Every documented route, collected into one router plus the OpenAPI document. File transfers
+/// have no request deadline: they limit how long a client may be silent instead.
+pub fn router(auth: &RsAuth, files_gate: Gate) -> OpenApiRouter<AppState> {
+    let quick = files::router().layer(from_fn(deadline));
+    let files = quick
+        .merge(files::transfers())
+        .layer(from_fn_with_state(files_gate, gate));
+    let accounts = auth.router().layer(from_fn(deadline));
     // utoipa fills `info.license` from the workspace `license` in Cargo.toml.
-    OpenApiRouter::with_openapi(ApiDoc::openapi()).merge(health::router())
+    OpenApiRouter::with_openapi(ApiDoc::openapi())
+        .merge(health::router().layer(from_fn(deadline)))
+        .nest("/api", accounts.merge(files))
 }

@@ -5,16 +5,17 @@
 //!
 //! This crate must not depend on HTTP, database, or logging implementations.
 
-pub mod adapters;
 pub mod domains;
 pub mod ports;
 pub mod shared;
 
-// Adapters (development implementations of ports)
-pub use crate::adapters::{NoopTokenVerifier, RejectingTokenVerifier};
+// Files in shared folders
+pub use crate::domains::files::{
+    Access, ByteStream, Caller, Copied, Entry, EntryKind, EntryPath, FileService, FileStore,
+    OpenFile, Place, Replace, STAGING_PREFIX, Share, ShareName,
+};
 // Ports (interfaces implemented by adapters in other crates)
 pub use crate::ports::logger::LogLevel;
-pub use crate::ports::token_verifier::{Principal, TokenVerifier};
 // Shared errors and types
 pub use crate::shared::constants::DEFAULT_PAGE_SIZE;
 pub use crate::shared::errors::{BoxError, Context, DomainError, DomainResult};

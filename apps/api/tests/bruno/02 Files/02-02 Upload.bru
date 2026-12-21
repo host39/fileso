@@ -1,0 +1,27 @@
+meta {
+  name: 02-02 Upload
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{baseUrl}}/api/shares/open/content?path=reports/a.txt
+  body: text
+  auth: none
+}
+
+body:text {
+  hello
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.size: eq 5
+  res.body.data.revision: isDefined
+}
+
+docs {
+  **Endpoint:** `PUT /api/shares/open/content`
+
+  **This test verifies:** the request body becomes the file.
+}

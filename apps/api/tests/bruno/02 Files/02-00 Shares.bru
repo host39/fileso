@@ -1,0 +1,25 @@
+meta {
+  name: 02-00 Shares
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/shares
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.total: eq 2
+  res.body.items[0].name: eq archive
+  res.body.items[0].access: eq read_only
+  res.body.items[1].access: eq read_write
+}
+
+docs {
+  **Endpoint:** `GET /api/shares`
+
+  **This test verifies:** a caller on a listed network sees only the shares open to it.
+}

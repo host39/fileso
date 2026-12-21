@@ -12,6 +12,11 @@ use crate::types::DbPool;
 static MIGRATOR: Migrator = sqlx::migrate!("./migrations");
 
 pub async fn prepare(pool: &DbPool, auto_migrate: bool) -> Result<(), BoxError> {
+    // The `auth` schema comes first: application tables may reference `auth.users`. Without
+    // `auto_migrate`, rsauth checks its schema itself when it starts.
+    if auto_migrate {
+        rsauth::migrate(pool).await?;
+    }
     reconcile(pool, &MIGRATOR, auto_migrate).await?;
     tracing::info!(auto_migrate, "database.migrations.ready");
     Ok(())

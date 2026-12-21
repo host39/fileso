@@ -1,0 +1,27 @@
+meta {
+  name: 02-07 Download Range
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/api/shares/open/content?path=reports/c.txt
+  body: none
+  auth: none
+}
+
+headers {
+  Range: bytes=6-
+}
+
+assert {
+  res.status: eq 206
+  res.headers['content-range']: eq bytes 6-9/10
+  res.headers.etag: isDefined
+}
+
+docs {
+  **Endpoint:** `GET /api/shares/open/content`
+
+  **This test verifies:** a download resumes from an offset.
+}

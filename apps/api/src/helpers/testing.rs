@@ -1,19 +1,38 @@
-//! Helpers for colocated route tests.
+//! Helpers for colocated route tests: the real app on rsauth's in-memory fakes and shares in a
+//! temporary folder, so no test needs Postgres.
 
+use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
 use axum::Router;
 use axum::body::Body;
-use axum::http::{HeaderMap, Request, StatusCode};
-use fileso_core::{Environment, LogLevel, TokenVerifier};
+use axum::extract::ConnectInfo;
+use axum::http::header::{AUTHORIZATION, CONTENT_TYPE, HOST};
+use axum::http::{HeaderMap, Method, Request, StatusCode};
+use fileso_core::{Environment, FileService, LogLevel};
 use fileso_database::{DbConfig, DbSsl};
+use fileso_storage::LocalStore;
 use http_body_util::BodyExt;
-use serde_json::Value;
+use rsauth::base64url::encode;
+use rsauth::testing::{FakeOpaque, Fakes};
+use rsauth::{AuthConfig, RsAuth, Signups};
+use serde_json::{Value, json};
+use tempfile::TempDir;
 use tower::ServiceExt;
 
-use crate::config::AppConfig;
+use crate::config::{AppConfig, Shares};
 use crate::{AppDependencies, create_app};
+
+const SETUP_TOKEN: &str = "a-long-enough-setup-token";
+const PASSWORD: &str = "correct horse battery";
+
+/// The reverse proxy the test server trusts.
+pub const PROXY: &str = "10.0.0.1";
+/// A client on the network that the share `open` lists.
+pub const NEIGHBOR: &str = "192.168.1.7";
+/// A client anywhere else.
+pub const STRANGER: &str = "203.0.113.9";
 
 /// Local config whose database is unreachable (port 1), so readiness reports `down`.
 pub fn config() -> AppConfig {
@@ -22,9 +41,10 @@ pub fn config() -> AppConfig {
         host: "127.0.0.1".to_owned(),
         port: 3000,
         log_level: LogLevel::Error,
-        auth_disabled: true,
         auto_migrate: false,
         cors_allowed_origins: Vec::new(),
+        public_hosts: vec!["files.example.com".to_owned()],
+        shares_file: None,
         db: DbConfig {
             host: "127.0.0.1".to_owned(),
             port: 1,
@@ -38,23 +58,164 @@ pub fn config() -> AppConfig {
     }
 }
 
-pub fn app_with(config: AppConfig, token_verifier: Option<Arc<dyn TokenVerifier>>) -> Router {
-    let db = fileso_database::create_pool(&config.db);
+/// The app on `config` without shares.
+pub async fn app_with(config: AppConfig) -> Router {
+    build(config, Shares::default()).await
+}
+
+pub async fn app() -> Router {
+    app_with(config()).await
+}
+
+async fn build(config: AppConfig, shares: Shares) -> Router {
+    let auth_config = AuthConfig::builder()
+        .setup_token(SETUP_TOKEN)
+        .opaque_setup(Fakes::SETUP)
+        .registration(Signups::Open)
+        .access_tokens(true)
+        .trusted_proxies(vec![PROXY.parse().expect("address")])
+        .build()
+        .expect("valid auth config");
+    let auth = RsAuth::builder()
+        .ports(Fakes::new().ports())
+        .config(auth_config)
+        .build()
+        .await
+        .expect("rsauth on fakes");
     create_app(AppDependencies {
+        db: fileso_database::create_pool(&config.db),
         config,
-        db,
-        token_verifier,
+        auth,
+        files: Arc::new(FileService::new(
+            shares.shares,
+            Arc::new(LocalStore::new(shares.folders)),
+        )),
     })
 }
 
-pub fn app() -> Router {
-    app_with(config(), None)
+/// The app with three shares: `inbox` (read-write), `archive` (read-only), and `open`
+/// (read-write, no sign-in from 192.168.1.0/24).
+pub struct Server {
+    pub app: Router,
+    /// Holds a folder per share.
+    pub disk: TempDir,
+    /// The session of the administrator.
+    pub owner: String,
+}
+
+impl Server {
+    pub async fn start() -> Self {
+        let disk = tempfile::tempdir().expect("folder");
+        let mut file = String::new();
+        for (name, settings) in [
+            ("archive", ""),
+            ("inbox", "access = \"read_write\""),
+            (
+                "open",
+                "access = \"read_write\"\nnetworks = [\"192.168.1.0/24\"]",
+            ),
+        ] {
+            let path = disk.path().join(name);
+            std::fs::create_dir(&path).expect("share folder");
+            file += &format!("[[share]]\nname = \"{name}\"\npath = {path:?}\n{settings}\n");
+        }
+        let app = build(config(), Shares::parse(&file).expect("valid shares")).await;
+        let owner = register(&app, "owner").await;
+        Self { app, disk, owner }
+    }
+
+    /// Sends a request with the administrator's session.
+    pub async fn owner(&self, method: Method, uri: &str, body: impl Into<Body>) -> TestResponse {
+        self.with(&self.owner, method, uri, body).await
+    }
+
+    /// Sends a request with a session or an access token.
+    pub async fn with(
+        &self,
+        token: &str,
+        method: Method,
+        uri: &str,
+        body: impl Into<Body>,
+    ) -> TestResponse {
+        send(self.app.clone(), request(method, uri, Some(token), body)).await
+    }
+
+    pub fn write(&self, path: &str, text: &str) {
+        std::fs::write(self.disk.path().join(path), text).expect("written");
+    }
+
+    pub fn text(&self, path: &str) -> String {
+        std::fs::read_to_string(self.disk.path().join(path)).expect("readable")
+    }
+}
+
+pub fn request(
+    method: Method,
+    uri: &str,
+    token: Option<&str>,
+    body: impl Into<Body>,
+) -> Request<Body> {
+    let mut builder = Request::builder()
+        .method(method)
+        .uri(uri)
+        .header(CONTENT_TYPE, "application/json");
+    if let Some(token) = token {
+        builder = builder.header(AUTHORIZATION, format!("Bearer {token}"));
+    }
+    builder.body(body.into()).expect("request")
+}
+
+/// A request without sign-in from `peer`, addressed to `host`.
+pub fn anonymous(method: Method, uri: &str, peer: &str, host: &str) -> Request<Body> {
+    let mut request = request(method, uri, None, Body::empty());
+    let peer = SocketAddr::new(peer.parse().expect("address"), 50_000);
+    request.extensions_mut().insert(ConnectInfo(peer));
+    request
+        .headers_mut()
+        .insert(HOST, host.parse().expect("host"));
+    request
+}
+
+/// Registers an account and returns its session. The first one becomes the administrator.
+pub async fn register(app: &Router, username: &str) -> String {
+    let post = |uri: &str, body: Value| {
+        send(
+            app.clone(),
+            request(Method::POST, uri, None, body.to_string()),
+        )
+    };
+    let start = post(
+        "/api/auth/opaque/register/start",
+        json!({
+            "username": username,
+            "registrationRequest": encode(&FakeOpaque::request()),
+        }),
+    )
+    .await;
+    assert_eq!(start.status, StatusCode::OK, "{}", start.body);
+    let finish = post(
+        "/api/auth/opaque/register/finish",
+        json!({
+            "registration": start.body["data"]["registration"],
+            "displayName": username,
+            "setupToken": SETUP_TOKEN,
+            "registrationRecord": encode(&FakeOpaque::upload(PASSWORD)),
+        }),
+    )
+    .await;
+    assert_eq!(finish.status, StatusCode::CREATED, "{}", finish.body);
+    finish.body["data"]["token"]
+        .as_str()
+        .expect("a session")
+        .to_owned()
 }
 
 pub struct TestResponse {
     pub status: StatusCode,
     pub headers: HeaderMap,
+    /// `null` when the body is not JSON.
     pub body: Value,
+    pub text: String,
 }
 
 pub async fn send(app: Router, request: Request<Body>) -> TestResponse {
@@ -71,6 +232,7 @@ pub async fn send(app: Router, request: Request<Body>) -> TestResponse {
         status,
         headers,
         body: serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+        text: String::from_utf8_lossy(&bytes).into_owned(),
     }
 }
 

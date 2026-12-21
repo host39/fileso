@@ -1,0 +1,30 @@
+meta {
+  name: 02-04 Copy
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/entries/copy
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "source": { "share": "archive", "path": "digits.txt" },
+    "target": { "share": "open", "path": "reports/b.txt" }
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.entry.path: eq reports/b.txt
+  res.body.data.skipped: eq 0
+}
+
+docs {
+  **Endpoint:** `POST /api/entries/copy`
+
+  **This test verifies:** a file is copied to another share.
+}

@@ -1,9 +1,11 @@
-//! HTTP server and one-shot migration command.
+//! HTTP server, with one-shot commands to create its secrets and to migrate.
 
+use std::path::Path;
 use std::process::ExitCode;
 
 use fileso_api::helpers::bootstrap::ApiContext;
 use fileso_api::helpers::serve::{Limits, serve as serve_app};
+use fileso_api::helpers::setup::add_secrets;
 use fileso_core::BoxError;
 use fileso_database::operations::migrate;
 use tokio::net::TcpListener;
@@ -12,10 +14,28 @@ use tokio::net::TcpListener;
 async fn main() -> Result<ExitCode, BoxError> {
     let mut args = std::env::args_os().skip(1);
     match (args.next(), args.next()) {
-        (None, None) => Ok(run().await),
+        (None, _) => Ok(run().await),
         (Some(command), None) if command == "migrate" => Ok(migrate::execute().await),
-        _ => Err("usage: server [migrate]".into()),
+        (Some(command), Some(file)) if command == "setup" => Ok(set_up(Path::new(&file))),
+        _ => Err("usage: server [migrate | setup <environment file>]".into()),
     }
+}
+
+#[expect(
+    clippy::print_stdout,
+    clippy::print_stderr,
+    reason = "a command that answers the operator at the terminal"
+)]
+fn set_up(file: &Path) -> ExitCode {
+    match add_secrets(file) {
+        Ok(added) if added.is_empty() => println!("Nothing to add to {}", file.display()),
+        Ok(added) => println!("Added {} to {}", added.join(", "), file.display()),
+        Err(error) => {
+            eprintln!("api.setup.failed {}: {error}", file.display());
+            return ExitCode::FAILURE;
+        }
+    }
+    ExitCode::SUCCESS
 }
 
 async fn run() -> ExitCode {

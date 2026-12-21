@@ -10,6 +10,7 @@ license.workspace = true
 [dependencies]
 fileso-core = { workspace = true }
 fileso-logger = { workspace = true }
+rsauth = { workspace = true, features = ["migrate"] }
 sqlx = { workspace = true, features = [
   "chrono",
   "json",

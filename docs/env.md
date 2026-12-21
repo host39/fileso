@@ -19,7 +19,8 @@ Invalid or missing variables stop the process with a dotted key and every offend
 | `HOST` | No | `127.0.0.1` | Bind address (`0.0.0.0` in containers) |
 | `PORT` | No | `3000` | HTTP port |
 | `LOG_LEVEL` | No | `info` | `debug`, `info`, `warn`, or `error` |
-| `AUTH_DISABLED` | No | `true` for `local`, else `false` | `true` accepts every request (`NoopTokenVerifier`); `false` uses the configured `TokenVerifier`. Refused outside `local` |
+| `SHARES_FILE` | No | none | Path of the [shares file](./shares.md). Without it the server shares nothing. A mistake in the file stops the server |
+| `PUBLIC_HOSTS` | No | none | Comma-separated host names that callers without an account may reach the server by. IP addresses and `localhost` always work. See [host names](./shares.md#host-names) |
 | `CORS_ALLOWED_ORIGINS` | No | none | Comma-separated origins browsers may call from, each exactly as the browser sends it: scheme, host, and a port unless it is the default (`https://app.example.com`, `tauri://localhost`). No wildcards, paths, or trailing slashes; an entry in another form stops the server at startup. `http://localhost` and `http://127.0.0.1` on any port are always allowed in `local` |
 | `AUTO_MIGRATE` | No | `true` | Apply pending migrations before listening. `false` requires [manually applied migrations](./deployment-container.md#migrations) and only verifies their history |
 | `DB_HOST` | Yes | none | Postgres host |
@@ -50,14 +51,19 @@ The manual commands and `seed` use the database connection settings above. Only 
 
 ## Authentication
 
-| `AUTH_DISABLED` | Behavior |
-| --- | --- |
-| `true` (default for `local`, refused elsewhere) | `NoopTokenVerifier`: every route passes; the caller is `dev-user` |
-| `false` | `RejectingTokenVerifier` placeholder: returns `401` until you wire a real provider |
+[rsauth](https://github.com/atb00ker/rsauth) reads its own `AUTH_*` variables from the same environment. Its [reference](https://github.com/atb00ker/rsauth/blob/main/docs/reference.md) lists all of them. Fileso builds in password sign-in and access tokens. These matter most:
 
-For applications that need sign-in, follow [ADR-005](./adr/005-authentication-with-rsauth.md) to integrate rsauth.
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `AUTH_OPAQUE_SETUP` | Yes | none | Secret behind every password record. Losing it locks every account out, so back it up |
+| `AUTH_ENCRYPTION_KEY` | Yes | none | Encrypts display names in the database |
+| `AUTH_SETUP_TOKEN` | No | generated and logged at startup while no account exists | Needed to register the first account, which becomes the administrator |
+| `AUTH_TRUSTED_PROXIES` | Behind a proxy | none | Comma-separated addresses or networks of the reverse proxy, whose `X-Forwarded-For` is believed |
+| `AUTH_ACCESS_TOKENS` | No | `true` | Access tokens for scripts and file managers |
 
-Public routes (no token required): `/`, `/health`, `/health/ready`. In `local`, `/doc` and `/ui` are open too; elsewhere they do not exist ([OpenAPI](./openapi.md)).
+`server setup <environment file>` adds the first two to the file when they are missing and never changes a value that is there. It creates a missing file readable by its owner only. `make setup` runs it for `apps/api/.env.local`.
+
+Without a session or token these routes answer: `/`, `/health`, `/health/ready`, the sign-in routes under `/api/auth`, and [shares opened to a network](./shares.md#who-reaches-a-share). In `local`, `/doc` and `/ui` are open too. Elsewhere they do not exist ([OpenAPI](./openapi.md)).
 
 ## Web (`apps/web/.env.local`)
 

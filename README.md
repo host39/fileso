@@ -2,7 +2,7 @@
 
 Fileso makes local and home-lab files easy to reach, without losing large transfers halfway through. A self-hosted server exposes the folders you choose, read-only or read-write, and nothing else.
 
-It is started from [Rust Initialization](https://github.com/atb00ker/template-rust-init), and the first feature work is tracked in the [open issues](https://github.com/host39/fileso/issues). Today it serves health checks only.
+It is started from [Rust Initialization](https://github.com/atb00ker/template-rust-init), and the first feature work is tracked in the [open issues](https://github.com/host39/fileso/issues). Today it has the file server and its API. The web file browser and the Android app come next.
 
 ---
 
@@ -24,6 +24,8 @@ make dev            # Postgres, API on :3000 + web on :4000
 ```
 
 The API applies pending PostgreSQL migrations before listening. For manual deployment, see [migration settings](./docs/deployment-container.md#migrations).
+
+To share folders, write a [shares file](./docs/shares.md) and set `SHARES_FILE` in `apps/api/.env.local`.
 
 Open <http://localhost:4000>. The home page calls the API's `/health` endpoint and shows its status. In `local`, the OpenAPI document is at <http://localhost:3000/doc> and Swagger UI at <http://localhost:3000/ui>.
 
@@ -72,9 +74,10 @@ See [local checks](CLAUDE.md#local-checks) for Postgres and Bruno integration te
 | --- | --- | --- |
 | `apps/api` | `fileso-api` | axum HTTP server, composition root, OpenAPI routes and manual migration command |
 | `apps/web` | `@fileso/web` | Rsbuild and React Router SPA |
-| `packages/core` | `fileso-core` | Domain entities, services, ports, shared errors and types |
+| `packages/core` | `fileso-core` | Domain entities, services, ports, shared errors and types. `FileService` decides who may read and change what |
+| `packages/storage` | `fileso-storage` | Files on the server's disk, confined to the shares |
 | `packages/database` | `fileso-database` | Postgres pool, env, migrations, seed, sqlx repositories |
-| `packages/middleware` | `fileso-middleware` | CORS, auth guard (real authentication: rsauth, [ADR-005](./docs/adr/005-authentication-with-rsauth.md)), error handler, request id, request logger |
+| `packages/middleware` | `fileso-middleware` | CORS, the rsauth adapter ([ADR-005](./docs/adr/005-authentication-with-rsauth.md)), error handler, request id, request logger |
 | `packages/logger` | `fileso-logger` | tracing subscriber (readable locally, JSON elsewhere) |
 | `packages/contracts` | `fileso-contracts` + `@fileso/contracts` | Shared DTOs: OpenAPI schemas, TypeScript bindings, Zod schemas |
 
@@ -93,6 +96,8 @@ See [docs/env.md](./docs/env.md) for the full reference. `make setup` copies `ap
 - **Contracts shared with the web app**: [docs/adr/004-contracts-and-type-sharing.md](./docs/adr/004-contracts-and-type-sharing.md)
 - **Migrations and seed**: [docs/adr/002-database-migrations-and-seed.md](./docs/adr/002-database-migrations-and-seed.md)
 - **Authentication**: [docs/adr/005-authentication-with-rsauth.md](./docs/adr/005-authentication-with-rsauth.md) (use rsauth, never hand-rolled auth)
+- **File server**: [docs/adr/007-file-server.md](./docs/adr/007-file-server.md)
+- **Shares**: [docs/shares.md](./docs/shares.md) (which folders, read-only or read-write, for whom)
 - **Environment variables**: [docs/env.md](./docs/env.md)
 - **OpenAPI / Swagger**: [docs/openapi.md](./docs/openapi.md)
 - [Deploy the API container](./docs/deployment-container.md) with PostgreSQL and a reverse proxy for TLS

@@ -5,9 +5,9 @@ Maps each item in [requirements.md](./requirements.md) to an issue or an explici
 | Requirement | Covered by | State |
 | --- | --- | --- |
 | Product boundaries: no public sharing, no replacement desktop explorer, HTTP not mandatory | [ADR-006](../adr/006-product-and-protocol-boundaries.md) | Done ([#3](https://github.com/host39/fileso/issues/3)) |
-| Self-hosted Docker server with headless, scoped, read-only or read-write shares | [#4](https://github.com/host39/fileso/issues/4) | Open |
-| Browse, open, copy, upload, download, create and delete over the API | [#4](https://github.com/host39/fileso/issues/4) | Open |
-| Optional sign-in for trusted local use, strong authorization for remote access | [#4](https://github.com/host39/fileso/issues/4) | Open |
+| Self-hosted Docker server with headless, scoped, read-only or read-write shares | [Shares](../shares.md), [deployment](../deployment-container.md) | Done ([#4](https://github.com/host39/fileso/issues/4)) |
+| Browse, open, copy, upload, download, create and delete over the API | [ADR-007](../adr/007-file-server.md) | Done ([#4](https://github.com/host39/fileso/issues/4)) |
+| Optional sign-in for trusted local use, strong authorization for remote access | [Shares](../shares.md#who-reaches-a-share) | Done ([#4](https://github.com/host39/fileso/issues/4)) |
 | Large transfers with progress and recovery after a dropped connection | [#5](https://github.com/host39/fileso/issues/5) (server), [#7](https://github.com/host39/fileso/issues/7) and [#10](https://github.com/host39/fileso/issues/10) (background operation on phones) | Open |
 | Web file browser | [#6](https://github.com/host39/fileso/issues/6) | Open |
 | Offline Android explorer without an account, with cleanup and playback | [#7](https://github.com/host39/fileso/issues/7) | Open |
@@ -21,7 +21,7 @@ Maps each item in [requirements.md](./requirements.md) to an issue or an explici
 | Public links, multi-user collaboration, Windows and macOS explorers | None | Out of scope |
 | Validate: offline browse without sign-in | [#7](https://github.com/host39/fileso/issues/7) | Open |
 | Validate: a large transfer that recovers | [#5](https://github.com/host39/fileso/issues/5) | Open |
-| Validate: a refused write to a read-only share | [#4](https://github.com/host39/fileso/issues/4) | Open |
+| Validate: a refused write to a read-only share | `refuses_every_write_to_a_read_only_share` in `apps/api/src/routes/files/tests.rs` | Done ([#4](https://github.com/host39/fileso/issues/4)) |
 
 ## Notes
 

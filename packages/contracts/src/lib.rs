@@ -9,8 +9,13 @@
 
 pub mod envelopes;
 pub mod error;
+pub mod files;
 pub mod health;
 
 pub use crate::envelopes::{DetailsResponse, ListResponse};
 pub use crate::error::ErrorResponse;
+pub use crate::files::{
+    CopyResult, CreateFolderRequest, EntryDto, EntryType, PlaceDto, ShareAccess, ShareDto,
+    TransferRequest,
+};
 pub use crate::health::{HealthResponse, ReadyResponse, RootResponse};
