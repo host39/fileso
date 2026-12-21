@@ -1,0 +1,28 @@
+# Requirements Coverage
+
+Maps each item in [requirements.md](./requirements.md) to an issue or an explicit scope decision. Update this table when an issue closes or a requirement changes.
+
+| Requirement | Covered by | State |
+| --- | --- | --- |
+| Product boundaries: no public sharing, no replacement desktop explorer, HTTP not mandatory | [#3](https://github.com/host39/fileso/issues/3) | Open |
+| Self-hosted Docker server with headless, scoped, read-only or read-write shares | [#4](https://github.com/host39/fileso/issues/4) | Open |
+| Browse, open, copy, upload, download, create and delete over the API | [#4](https://github.com/host39/fileso/issues/4) | Open |
+| Optional sign-in for trusted local use, strong authorization for remote access | [#4](https://github.com/host39/fileso/issues/4) | Open |
+| Large transfers with progress and recovery after a dropped connection | [#5](https://github.com/host39/fileso/issues/5) (server), [#7](https://github.com/host39/fileso/issues/7) and [#10](https://github.com/host39/fileso/issues/10) (background operation on phones) | Open |
+| Web file browser | [#6](https://github.com/host39/fileso/issues/6) | Open |
+| Offline Android explorer without an account, with cleanup and playback | [#7](https://github.com/host39/fileso/issues/7) | Open |
+| Android connections to SMB, FTP, SFTP or FISH, WebDAV and the Fileso server | [#8](https://github.com/host39/fileso/issues/8) | Open |
+| Direct transfer or relay through the server, and iOS platform limits | [#9](https://github.com/host39/fileso/issues/9) | Open |
+| iOS file and transfer workflows | [#10](https://github.com/host39/fileso/issues/10) | Waits for the owner |
+| Shared locations in Dolphin, Thunar if feasible | [#11](https://github.com/host39/fileso/issues/11) | Open |
+| Optional device registration, chosen folders per device, online state | [#12](https://github.com/host39/fileso/issues/12) | Open |
+| Nextcloud, OneDrive, Google Drive and native desktop plugins | [#13](https://github.com/host39/fileso/issues/13) | Deferred |
+| Synchronized endpoints and credentials | None. End-to-end encryption is required if it is ever added | Deferred |
+| Public links, multi-user collaboration, Windows and macOS explorers | None | Out of scope |
+| Validate: offline browse without sign-in | [#7](https://github.com/host39/fileso/issues/7) | Open |
+| Validate: a large transfer that recovers | [#5](https://github.com/host39/fileso/issues/5) | Open |
+| Validate: a refused write to a read-only share | [#4](https://github.com/host39/fileso/issues/4) | Open |
+
+## Notes
+
+- `idea.md` and `requirements.md` hold the supplied text. Each file gained a top-level heading, headings use title case, and the two sections both named "Additional project details" have distinct names, because markdownlint and the title case rule require it.
