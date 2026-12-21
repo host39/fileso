@@ -3,18 +3,16 @@
 mod content;
 mod entries;
 mod serializer;
-#[cfg(test)]
-mod tests;
 
 use fileso_core::{DomainResult, EntryPath, Place, Replace, ShareName};
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
-use crate::config::AppState;
-pub use crate::routes::files::content::{incoming, revision, send_file, text};
+use crate::FilesState;
+pub use crate::files::content::{incoming, revision, send_file, text};
 
 /// Routes that answer within the request deadline.
-pub fn router() -> OpenApiRouter<AppState> {
+pub fn router() -> OpenApiRouter<FilesState> {
     OpenApiRouter::new()
         .routes(routes!(entries::shares))
         .routes(routes!(entries::list))
@@ -23,7 +21,7 @@ pub fn router() -> OpenApiRouter<AppState> {
 }
 
 /// Routes that take as long as the files need.
-pub fn transfers() -> OpenApiRouter<AppState> {
+pub fn transfers() -> OpenApiRouter<FilesState> {
     OpenApiRouter::new()
         .routes(routes!(content::download, content::upload))
         .routes(routes!(entries::delete))

@@ -1,7 +1,8 @@
 use std::sync::Arc;
 
-use fileso_core::{FileService, UploadService};
+use fileso_core::DeviceService;
 use fileso_database::DbPool;
+use fileso_tunnel::Hub;
 
 use crate::config::AppConfig;
 
@@ -10,6 +11,6 @@ use crate::config::AppConfig;
 pub struct AppState {
     pub config: Arc<AppConfig>,
     pub db: DbPool,
-    pub files: Arc<FileService>,
-    pub uploads: Arc<UploadService>,
+    pub devices: Arc<DeviceService>,
+    pub hub: Hub,
 }

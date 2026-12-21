@@ -10,6 +10,10 @@ mod copy;
 mod error;
 mod local_store;
 mod part;
+mod shares;
 mod staging;
+mod upload_files;
 
 pub use crate::local_store::LocalStore;
+pub use crate::shares::{Shares, SharesError};
+pub use crate::upload_files::UploadFiles;

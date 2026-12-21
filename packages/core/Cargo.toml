@@ -11,8 +11,10 @@ license.workspace = true
 async-trait = { workspace = true }
 bytes = { workspace = true }
 futures-core = { workspace = true }
+getrandom = { workspace = true }
 ipnet = { workspace = true }
 serde_json = { workspace = true }
+sha2 = { workspace = true }
 thiserror = { workspace = true }
 tokio = { workspace = true, features = ["sync"] }
 uuid = { workspace = true, features = ["v4"] }

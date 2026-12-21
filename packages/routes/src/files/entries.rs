@@ -10,9 +10,9 @@ use fileso_middleware::{FileCaller, HttpError, JsonBody, QueryInput};
 use serde::Deserialize;
 use utoipa::IntoParams;
 
-use crate::config::AppState;
-use crate::routes::files::serializer::{entry_dto, share_dto};
-use crate::routes::files::{place, replace};
+use crate::FilesState;
+use crate::files::serializer::{entry_dto, share_dto};
+use crate::files::{place, replace};
 
 const DEFAULT_LIMIT: u32 = 200;
 const MAX_LIMIT: u32 = 1000;
@@ -55,7 +55,7 @@ pub struct DeleteQuery {
     )
 )]
 pub async fn shares(
-    State(state): State<AppState>,
+    State(state): State<FilesState>,
     FileCaller(caller): FileCaller,
 ) -> Json<ListResponse<ShareDto>> {
     let items: Vec<_> = state.files.shares(caller).iter().map(share_dto).collect();
@@ -75,7 +75,7 @@ pub async fn shares(
     )
 )]
 pub async fn list(
-    State(state): State<AppState>,
+    State(state): State<FilesState>,
     FileCaller(caller): FileCaller,
     Path(share): Path<String>,
     QueryInput(query): QueryInput<ListQuery>,
@@ -103,7 +103,7 @@ pub async fn list(
     )
 )]
 pub async fn details(
-    State(state): State<AppState>,
+    State(state): State<FilesState>,
     FileCaller(caller): FileCaller,
     Path(share): Path<String>,
     QueryInput(query): QueryInput<PathQuery>,
@@ -128,7 +128,7 @@ pub async fn details(
     )
 )]
 pub async fn delete(
-    State(state): State<AppState>,
+    State(state): State<FilesState>,
     FileCaller(caller): FileCaller,
     Path(share): Path<String>,
     QueryInput(query): QueryInput<DeleteQuery>,
@@ -152,7 +152,7 @@ pub async fn delete(
     )
 )]
 pub async fn create_folder(
-    State(state): State<AppState>,
+    State(state): State<FilesState>,
     FileCaller(caller): FileCaller,
     Path(share): Path<String>,
     JsonBody(input): JsonBody<CreateFolderRequest>,
@@ -178,7 +178,7 @@ pub async fn create_folder(
     )
 )]
 pub async fn copy(
-    State(state): State<AppState>,
+    State(state): State<FilesState>,
     FileCaller(caller): FileCaller,
     JsonBody(input): JsonBody<TransferRequest>,
 ) -> Result<Json<DetailsResponse<CopyResult>>, HttpError> {
@@ -209,7 +209,7 @@ pub async fn copy(
     )
 )]
 pub async fn rename(
-    State(state): State<AppState>,
+    State(state): State<FilesState>,
     FileCaller(caller): FileCaller,
     JsonBody(input): JsonBody<TransferRequest>,
 ) -> Result<Json<DetailsResponse<EntryDto>>, HttpError> {

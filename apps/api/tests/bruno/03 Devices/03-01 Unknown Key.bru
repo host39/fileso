@@ -1,0 +1,26 @@
+meta {
+  name: 03-01 Unknown Key
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/devices/connect
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: fsd_0000000000000000000000000000000000000000000000000000000000000000
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq UNAUTHORIZED
+}
+
+docs {
+  **Endpoint:** `GET /api/devices/connect`
+
+  **This test verifies:** only a registered device can connect.
+}

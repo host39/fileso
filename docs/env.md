@@ -63,7 +63,7 @@ The manual commands and `seed` use the database connection settings above. Only 
 
 `server setup <environment file>` adds the first two to the file when they are missing and never changes a value that is there. It creates a missing file readable by its owner only. `make setup` runs it for `apps/api/.env.local`.
 
-Without a session or token these routes answer: `/`, `/health`, `/health/ready`, the sign-in routes under `/api/auth`, and [shares opened to a network](./shares.md#who-reaches-a-share). In `local`, `/doc` and `/ui` are open too. Elsewhere they do not exist ([OpenAPI](./openapi.md)).
+Without a session or token these routes answer: `/`, `/health`, `/health/ready`, the sign-in routes under `/api/auth`, `/api/devices/connect` for [devices](./devices.md) with their key, and [shares opened to a network](./shares.md#who-reaches-a-share). In `local`, `/doc` and `/ui` are open too. Elsewhere they do not exist ([OpenAPI](./openapi.md)).
 
 ## Web (`apps/web/.env.local`)
 

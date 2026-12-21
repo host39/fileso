@@ -13,10 +13,11 @@ use axum::extract::ConnectInfo;
 use axum::http::header::{AUTHORIZATION, CONTENT_TYPE, HOST};
 use axum::http::{HeaderMap, Method, Request, StatusCode};
 use fileso_core::{
-    DomainResult, Environment, FileService, LogLevel, Upload, UploadRepository, UploadService,
+    Device, DeviceRepository, DeviceService, DomainResult, Environment, FileService, LogLevel,
+    Upload, UploadRepository, UploadService,
 };
 use fileso_database::{DbConfig, DbSsl};
-use fileso_storage::LocalStore;
+use fileso_storage::{LocalStore, Shares};
 use http_body_util::BodyExt;
 use rsauth::base64url::encode;
 use rsauth::testing::{FakeOpaque, Fakes};
@@ -26,7 +27,7 @@ use tempfile::TempDir;
 use tower::ServiceExt;
 use uuid::Uuid;
 
-use crate::config::{AppConfig, Shares};
+use crate::config::AppConfig;
 use crate::{AppDependencies, create_app};
 
 const SETUP_TOKEN: &str = "a-long-enough-setup-token";
@@ -96,6 +97,7 @@ async fn build(config: AppConfig, shares: Shares) -> Router {
         auth,
         files,
         uploads: Arc::new(uploads),
+        devices: Arc::new(DeviceService::new(Arc::new(Devices::default()))),
     })
 }
 
@@ -293,5 +295,52 @@ impl UploadRepository for Uploads {
     async fn delete(&self, id: Uuid) -> DomainResult<()> {
         self.all().retain(|upload| upload.id() != id);
         Ok(())
+    }
+}
+
+/// Devices in memory with their key digests, oldest first.
+#[derive(Default)]
+struct Devices(Mutex<Vec<(Device, [u8; 32])>>);
+
+impl Devices {
+    fn all(&self) -> MutexGuard<'_, Vec<(Device, [u8; 32])>> {
+        self.0.lock().expect("no panic while locked")
+    }
+}
+
+#[async_trait]
+impl DeviceRepository for Devices {
+    async fn create(&self, device: &Device, key_digest: [u8; 32]) -> DomainResult<()> {
+        self.all().push((device.clone(), key_digest));
+        Ok(())
+    }
+
+    async fn find_by_key(&self, key_digest: [u8; 32]) -> DomainResult<Option<Device>> {
+        let all = self.all();
+        let found = all.iter().find(|(_, digest)| *digest == key_digest);
+        Ok(found.map(|(device, _)| device.clone()))
+    }
+
+    async fn list(&self) -> DomainResult<Vec<Device>> {
+        Ok(self
+            .all()
+            .iter()
+            .map(|(device, _)| device.clone())
+            .collect())
+    }
+
+    async fn mark_seen(&self, id: Uuid, now: SystemTime) -> DomainResult<bool> {
+        let mut all = self.all();
+        let device = all.iter_mut().find(|(device, _)| device.id == id);
+        Ok(device
+            .map(|(device, _)| device.seen_at = Some(now))
+            .is_some())
+    }
+
+    async fn delete(&self, id: Uuid) -> DomainResult<bool> {
+        let mut all = self.all();
+        let before = all.len();
+        all.retain(|(device, _)| device.id != id);
+        Ok(all.len() < before)
     }
 }

@@ -57,6 +57,20 @@ export default {
       ],
     },
     {
+      name: "routes-no-accounts",
+      severity: "error",
+      comment: "packages/routes also runs on devices, which have no database and no accounts",
+      from: "fileso-routes",
+      to: ["fileso-api", "fileso-database", "fileso-storage", "rsauth", "sqlx"],
+    },
+    {
+      name: "tunnel-no-accounts",
+      severity: "error",
+      comment: "packages/tunnel only connects a device and the server",
+      from: "fileso-tunnel",
+      to: ["fileso-api", "fileso-database", "fileso-storage", "rsauth", "sqlx"],
+    },
+    {
       name: "database-no-apps",
       severity: "error",
       comment: "packages/database must not depend on apps or HTTP crates",

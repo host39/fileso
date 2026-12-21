@@ -1,11 +1,9 @@
-//! The shares over WebDAV at `/dav/`, for file managers. See `docs/file-managers.md`.
+//! The shares over WebDAV, for file managers. See `docs/file-managers.md`.
 //!
 //! `dav-server` speaks the protocol. Reading and writing a file go through the code behind the
 //! JSON API, so both answer and store alike.
 
 mod file_system;
-#[cfg(test)]
-mod tests;
 
 use axum::Router;
 use axum::body::Body;
@@ -19,27 +17,29 @@ use dav_server::davpath::DavPath;
 use fileso_core::{Caller, DomainError, DomainResult, EntryKind, FileService, Replace};
 use fileso_middleware::{FileCaller, HttpError};
 
-use crate::config::AppState;
-use crate::routes::dav::file_system::{SharesFileSystem, place};
-use crate::routes::files::{incoming, revision, send_file, text};
+use crate::FilesState;
+use crate::dav::file_system::{SharesFileSystem, place};
+use crate::files::{incoming, revision, send_file, text};
 
-const PREFIX: &str = "/dav";
 const DAV: HeaderName = HeaderName::from_static("dav");
 const DESTINATION: HeaderName = HeaderName::from_static("destination");
 
-pub fn router() -> Router<AppState> {
+/// The routes under `state.dav`. Not to be nested, because the answers name full paths.
+pub fn router<S: Clone + Send + Sync + 'static>(state: FilesState) -> Router<S> {
+    let prefix = &state.dav;
     Router::new()
-        .route("/dav", any(handle))
-        .route("/dav/", any(handle))
-        .route("/dav/{*path}", any(handle))
+        .route(prefix, any(handle))
+        .route(&format!("{prefix}/"), any(handle))
+        .route(&format!("{prefix}/{{*path}}"), any(handle))
+        .with_state(state)
 }
 
 async fn handle(
-    State(state): State<AppState>,
+    State(state): State<FilesState>,
     FileCaller(caller): FileCaller,
     request: Request,
 ) -> Result<Response, HttpError> {
-    let path = path_of(request.uri())?;
+    let path = path_of(&state.dav, request.uri())?;
     if needs_password(&state.files, caller, &path) {
         return Err(HttpError::status(
             StatusCode::UNAUTHORIZED,
@@ -55,10 +55,10 @@ async fn handle(
         let (parts, body) = request.into_parts();
         return Ok(put(&state.files, caller, &path, &parts.headers, body).await?);
     }
-    check_destination(&path, request.headers())?;
+    check_destination(&state.dav, &path, request.headers())?;
 
     let handler = DavHandler::builder()
-        .strip_prefix(PREFIX)
+        .strip_prefix(state.dav.to_string())
         .filesystem(SharesFileSystem::boxed(state.files))
         .build_handler();
     let response = handler.handle_guarded(request, String::new(), caller).await;
@@ -121,25 +121,25 @@ async fn put(
     })
 }
 
-fn path_of(uri: &Uri) -> DomainResult<DavPath> {
+fn path_of(prefix: &str, uri: &Uri) -> DomainResult<DavPath> {
     let invalid = |_| DomainError::validation("The path is not valid.").with_field("path");
     let mut path = DavPath::from_uri(uri).map_err(invalid)?;
-    if uri.path() == PREFIX {
+    if uri.path() == prefix {
         return DavPath::new("/").map_err(invalid);
     }
-    path.set_prefix(PREFIX).map_err(invalid)?;
+    path.set_prefix(prefix).map_err(invalid)?;
     Ok(path)
 }
 
 /// Replacing a folder deletes it first. When the source is inside, nothing would be left to copy.
-fn check_destination(source: &DavPath, headers: &HeaderMap) -> DomainResult<()> {
+fn check_destination(prefix: &str, source: &DavPath, headers: &HeaderMap) -> DomainResult<()> {
     let Some(destination) = text(headers, &DESTINATION) else {
         return Ok(());
     };
     let destination = destination
         .parse()
         .map_err(|_| DomainError::validation("The destination is not valid."))?;
-    let (source, target) = (place(source)?, place(&path_of(&destination)?)?);
+    let (source, target) = (place(source)?, place(&path_of(prefix, &destination)?)?);
     if source.share == target.share && source.path.is_within(&target.path) {
         return Err(DomainError::forbidden(
             "The destination must not contain the source.",

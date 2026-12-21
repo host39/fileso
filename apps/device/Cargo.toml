@@ -1,0 +1,25 @@
+[package]
+name = "fileso-device"
+description = "Offers chosen folders of a computer to its owner's other devices, through the owner's server."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+fileso-core = { workspace = true }
+fileso-logger = { workspace = true }
+fileso-storage = { workspace = true }
+fileso-tunnel = { workspace = true, features = ["agent"] }
+rustls = { workspace = true }
+rustls-native-certs = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+
+[lints]
+workspace = true

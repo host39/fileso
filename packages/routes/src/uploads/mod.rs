@@ -2,8 +2,6 @@
 //! uploads and settles blocked ones as JSON. See `docs/transfers.md`.
 
 mod manage;
-#[cfg(test)]
-mod tests;
 mod tus;
 
 use fileso_core::{DomainError, DomainResult};
@@ -11,10 +9,10 @@ use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 use uuid::Uuid;
 
-use crate::config::AppState;
+use crate::FilesState;
 
 /// Routes that answer within the request deadline.
-pub fn router() -> OpenApiRouter<AppState> {
+pub fn router() -> OpenApiRouter<FilesState> {
     OpenApiRouter::new()
         .routes(routes!(manage::list, tus::create))
         .routes(routes!(manage::details, tus::offset, tus::cancel))
@@ -22,7 +20,7 @@ pub fn router() -> OpenApiRouter<AppState> {
 }
 
 /// Routes that take as long as the files need.
-pub fn transfers() -> OpenApiRouter<AppState> {
+pub fn transfers() -> OpenApiRouter<FilesState> {
     OpenApiRouter::new().routes(routes!(tus::append))
 }
 

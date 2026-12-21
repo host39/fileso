@@ -1,4 +1,4 @@
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::SystemTime;
 
 use async_trait::async_trait;
 use fileso_core::{
@@ -8,6 +8,7 @@ use fileso_core::{
 use sqlx::FromRow;
 use uuid::Uuid;
 
+use crate::repositories::time::{seconds, time};
 use crate::types::DbPool;
 
 pub struct SqlxUploadRepository {
@@ -84,7 +85,7 @@ impl TryFrom<UploadRow> for Upload {
                 (false, Some(code), Some(message)) => UploadState::Blocked { code, message },
                 (false, ..) => UploadState::Receiving,
             },
-            expires_at: UNIX_EPOCH + Duration::from_secs_f64(row.expires_at.max(0.0)),
+            expires_at: time(row.expires_at),
         })
     }
 }
@@ -116,12 +117,6 @@ impl<'a> Changes<'a> {
             },
         })
     }
-}
-
-fn seconds(time: SystemTime) -> f64 {
-    time.duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_secs_f64()
 }
 
 fn count(bytes: u64) -> DomainResult<i64> {
@@ -232,23 +227,17 @@ impl UploadRepository for SqlxUploadRepository {
 mod tests {
     use super::*;
 
+    use std::time::{Duration, UNIX_EPOCH};
+
     use fileso_core::BoxError;
 
-    use crate::config::{connect_options, pool_options};
-    use crate::{DbConfig, Env};
+    use crate::repositories::testing::scratch;
 
     #[tokio::test]
     #[ignore = "requires Postgres; see the local checks in CLAUDE.md"]
     async fn keeps_every_field_of_an_upload() -> Result<(), BoxError> {
-        let config = DbConfig::parse(&Env::load())?;
-        // A temporary table of the same shape hides the real one from this single session.
-        let pool = pool_options(&config)
-            .max_connections(1)
-            .connect_with(connect_options(&config))
-            .await?;
-        sqlx::query("CREATE TEMPORARY TABLE uploads (LIKE public.uploads INCLUDING ALL)")
-            .execute(&pool)
-            .await?;
+        let pool = scratch("CREATE TEMPORARY TABLE uploads (LIKE public.uploads INCLUDING ALL)");
+        let pool = pool.await?;
         let repository = SqlxUploadRepository::new(pool.clone());
         let place = |share: &str, path: &str| {
             DomainResult::Ok(Place::new(

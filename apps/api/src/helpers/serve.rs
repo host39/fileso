@@ -6,6 +6,7 @@
 
 use std::future::Future;
 use std::io;
+use std::pin::pin;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -13,10 +14,9 @@ use axum::extract::ConnectInfo;
 use axum::{Extension, Router};
 use hyper::server::conn::http1::Builder;
 use hyper_util::rt::{TokioIo, TokioTimer};
-use hyper_util::server::graceful::GracefulShutdown;
 use hyper_util::service::TowerToHyperService;
 use tokio::net::TcpListener;
-use tokio::sync::Semaphore;
+use tokio::sync::{Semaphore, watch};
 
 /// Connection limits of [`serve`].
 #[derive(Clone, Copy, Debug)]
@@ -49,7 +49,7 @@ pub async fn serve(
         .timer(TokioTimer::new())
         .header_read_timeout(limits.header_read);
     let slots = Arc::new(Semaphore::new(limits.connections));
-    let graceful = GracefulShutdown::new();
+    let (stop, stopping) = watch::channel(());
     tokio::pin!(shutdown);
 
     loop {
@@ -70,9 +70,21 @@ pub async fn serve(
             () = &mut shutdown => break,
         };
         let service = TowerToHyperService::new(app.clone().layer(Extension(ConnectInfo(peer))));
-        let connection = graceful.watch(builder.serve_connection(TokioIo::new(stream), service));
+        // Upgrades: a device turns its connection around (`fileso-tunnel`).
+        let connection = builder
+            .serve_connection(TokioIo::new(stream), service)
+            .with_upgrades();
+        let mut stopping = stopping.clone();
         tokio::spawn(async move {
-            if let Err(error) = connection.await {
+            let mut connection = pin!(connection);
+            let result = tokio::select! {
+                result = connection.as_mut() => result,
+                _ = stopping.changed() => {
+                    connection.as_mut().graceful_shutdown();
+                    connection.await
+                }
+            };
+            if let Err(error) = result {
                 tracing::debug!(error = %error, "api.server.connection.closed");
             }
             drop(slot);
@@ -80,7 +92,10 @@ pub async fn serve(
     }
 
     drop(listener);
-    graceful.shutdown().await;
+    drop(stop);
+    // Every connection gives its slot back when its last request is answered.
+    let all = u32::try_from(limits.connections).map_err(io::Error::other)?;
+    let _ = slots.acquire_many(all).await;
     Ok(())
 }
 

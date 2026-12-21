@@ -27,6 +27,7 @@ pub enum HttpError {
     /// A domain or infrastructure failure from a service.
     Domain(DomainError),
     /// A failure from rsauth, which brings its own status, headers and body.
+    #[cfg(feature = "accounts")]
     Auth(Box<rsauth::HttpError>),
     /// A transport-level rejection (for example an oversized body) with a ready-made body.
     Status {
@@ -54,6 +55,7 @@ impl IntoResponse for HttpError {
     fn into_response(self) -> Response {
         let (status, mut body) = match self {
             // Logged by rsauth.
+            #[cfg(feature = "accounts")]
             Self::Auth(error) => {
                 return error.with_request_id(request_id::current()).into_response();
             }
@@ -110,7 +112,7 @@ fn log(error: &HttpError, status: StatusCode, body: &ErrorResponse) {
             HttpError::Domain(error) => {
                 (error.to_string(), error.source().map(ToString::to_string))
             }
-            HttpError::Auth(_) | HttpError::Status { .. } => (body.error.clone(), None),
+            _ => (body.error.clone(), None),
         };
         tracing::error!(
             status = status_code,

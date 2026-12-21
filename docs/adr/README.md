@@ -20,3 +20,4 @@ To add a new ADR:
 - [008 - Resumable Uploads](./008-resumable-uploads.md)
 - [009 - Transfer Routes and iOS](./009-transfer-routes-and-ios.md)
 - [010 - WebDAV for File Managers](./010-webdav.md)
+- [011 - Devices](./011-devices.md)

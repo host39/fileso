@@ -74,8 +74,11 @@ See [local checks](CLAUDE.md#local-checks) for Postgres and Bruno integration te
 | --- | --- | --- |
 | `apps/api` | `fileso-api` | axum HTTP server, composition root, OpenAPI routes and manual migration command |
 | `apps/web` | `@fileso/web` | Rsbuild and React Router SPA |
+| `apps/device` | `fileso-device` | Program for a computer that offers folders to its owner's other devices |
 | `packages/core` | `fileso-core` | Domain entities, services, ports, shared errors and types. `FileService` decides who may read and change what |
 | `packages/storage` | `fileso-storage` | Files on the server's disk, confined to the shares |
+| `packages/routes` | `fileso-routes` | HTTP routes for files (JSON, tus, WebDAV), served by the API and by devices |
+| `packages/tunnel` | `fileso-tunnel` | The connection between a device and the server, both ends |
 | `packages/database` | `fileso-database` | Postgres pool, env, migrations, seed, sqlx repositories |
 | `packages/middleware` | `fileso-middleware` | CORS, the rsauth adapter ([ADR-005](./docs/adr/005-authentication-with-rsauth.md)), error handler, request id, request logger |
 | `packages/logger` | `fileso-logger` | tracing subscriber (readable locally, JSON elsewhere) |
@@ -100,6 +103,7 @@ See [docs/env.md](./docs/env.md) for the full reference. `make setup` copies `ap
 - **Shares**: [docs/shares.md](./docs/shares.md) (which folders, read-only or read-write, for whom)
 - **Large transfers**: [docs/transfers.md](./docs/transfers.md) (how a client uploads, resumes and handles problems)
 - **Dolphin and Thunar**: [docs/file-managers.md](./docs/file-managers.md) (open the shares in a desktop file manager)
+- **Devices**: [docs/devices.md](./docs/devices.md) (offer folders of a computer behind a router)
 - **Environment variables**: [docs/env.md](./docs/env.md)
 - **OpenAPI / Swagger**: [docs/openapi.md](./docs/openapi.md)
 - [Deploy the API container](./docs/deployment-container.md) with PostgreSQL and a reverse proxy for TLS

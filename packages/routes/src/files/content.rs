@@ -18,9 +18,9 @@ use futures_util::{StreamExt, TryStreamExt, stream};
 use serde::Deserialize;
 use utoipa::IntoParams;
 
-use crate::config::AppState;
-use crate::routes::files::place;
-use crate::routes::files::serializer::entry_dto;
+use crate::FilesState;
+use crate::files::place;
+use crate::files::serializer::entry_dto;
 
 /// How long an upload may send nothing before the server gives up on it.
 const IDLE_TIMEOUT: Duration = Duration::from_secs(60);
@@ -57,7 +57,7 @@ pub struct UploadQuery {
     )
 )]
 pub async fn download(
-    State(state): State<AppState>,
+    State(state): State<FilesState>,
     FileCaller(caller): FileCaller,
     Path(share): Path<String>,
     QueryInput(query): QueryInput<DownloadQuery>,
@@ -141,7 +141,7 @@ pub async fn send_file(
     )
 )]
 pub async fn upload(
-    State(state): State<AppState>,
+    State(state): State<FilesState>,
     FileCaller(caller): FileCaller,
     Path(share): Path<String>,
     QueryInput(query): QueryInput<UploadQuery>,
@@ -185,7 +185,7 @@ fn answer(
     let mut response = (status, body).into_response();
     for (name, value) in headers {
         let value = HeaderValue::from_str(&value)
-            .map_err(|error| DomainError::internal("api.files.header.invalid", error))?;
+            .map_err(|error| DomainError::internal("routes.files.header.invalid", error))?;
         response.headers_mut().insert(name, value);
     }
     Ok(response)
