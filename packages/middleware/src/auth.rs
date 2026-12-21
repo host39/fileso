@@ -5,16 +5,24 @@
 //! that hold an access token, and neighbors on a network that a share lists, so they use
 //! [`Gate`] instead of the guard. It is built on the same rsauth services.
 
+use std::future::poll_fn;
 use std::net::{IpAddr, SocketAddr};
-use std::sync::Arc;
+use std::pin::Pin;
+use std::sync::{Arc, Mutex, PoisonError};
+use std::task::{Context, Poll};
+use std::time::Duration;
 
+use axum::body::{Body, BodyDataStream, Bytes};
 use axum::extract::{ConnectInfo, FromRequestParts, Request, State};
-use axum::http::header::{AUTHORIZATION, HOST};
+use axum::http::header::{AUTHORIZATION, HOST, WWW_AUTHENTICATE};
 use axum::http::request::Parts;
-use axum::http::{HeaderMap, Method};
+use axum::http::{HeaderMap, HeaderValue, Method, StatusCode};
 use axum::middleware::Next;
 use axum::response::Response;
+use base64::Engine;
+use base64::prelude::BASE64_STANDARD;
 use fileso_core::{Caller, FileService};
+use futures_core::Stream;
 use rsauth::{AuthError, Role, RsAuth, Scope, bearer, client_ip};
 
 use crate::error_handler::HttpError;
@@ -102,7 +110,7 @@ impl Gate {
 
 /// Access tokens hold `read`, `write` or both.
 fn needed_scope(method: &Method) -> Scope {
-    if method.is_safe() {
+    if method.is_safe() || method.as_str() == "PROPFIND" {
         Scope::Read
     } else {
         Scope::Write
@@ -130,6 +138,80 @@ pub async fn gate(
     };
     request.extensions_mut().insert(Identified(caller));
     Ok(next.run(request).await)
+}
+
+/// Lets programs that only know a user name and a password in front of [`gate`]: an access token is
+/// the password, and the name does not matter.
+pub async fn basic_auth(request: Request, next: Next) -> Response {
+    let (mut request, body) = keep_body(request);
+    let header = request.headers().get(AUTHORIZATION);
+    let token = header
+        .and_then(|value| value.to_str().ok())
+        .and_then(password);
+    if let Some(token) = token
+        && let Ok(value) = HeaderValue::from_str(&format!("Bearer {token}"))
+    {
+        request.headers_mut().insert(AUTHORIZATION, value);
+    }
+    let mut response = next.run(request).await;
+    if response.status() == StatusCode::UNAUTHORIZED {
+        // KDE sends a whole file before it reads the answer, and takes a closed connection for a
+        // broken server instead of asking for the password.
+        let rest = poll_fn(|context| body.poll_all(context));
+        let _ = tokio::time::timeout(LINGER, rest).await;
+        // Without it, file managers do not ask for a password.
+        response.headers_mut().insert(
+            WWW_AUTHENTICATE,
+            HeaderValue::from_static("Basic realm=\"Fileso\", charset=\"UTF-8\""),
+        );
+    }
+    response
+}
+
+/// How long a refused request may go on sending its body.
+const LINGER: Duration = Duration::from_secs(30);
+
+/// A request body that can still be read when the handler has dropped its request.
+#[derive(Clone)]
+struct KeptBody(Arc<Mutex<BodyDataStream>>);
+
+fn keep_body(request: Request) -> (Request, KeptBody) {
+    let (parts, body) = request.into_parts();
+    let body = KeptBody(Arc::new(Mutex::new(body.into_data_stream())));
+    let request = Request::from_parts(parts, Body::from_stream(body.clone()));
+    (request, body)
+}
+
+impl KeptBody {
+    fn poll_all(&self, context: &mut Context<'_>) -> Poll<()> {
+        let mut body = self.clone();
+        loop {
+            match Pin::new(&mut body).poll_next(context) {
+                Poll::Pending => return Poll::Pending,
+                Poll::Ready(None | Some(Err(_))) => return Poll::Ready(()),
+                Poll::Ready(Some(Ok(_))) => {}
+            }
+        }
+    }
+}
+
+impl Stream for KeptBody {
+    type Item = Result<Bytes, axum::Error>;
+
+    fn poll_next(self: Pin<&mut Self>, context: &mut Context<'_>) -> Poll<Option<Self::Item>> {
+        let mut body = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        Pin::new(&mut *body).poll_next(context)
+    }
+}
+
+fn password(header: &str) -> Option<String> {
+    let (scheme, credentials) = header.split_once(' ')?;
+    if !scheme.eq_ignore_ascii_case("basic") {
+        return None;
+    }
+    let decoded = BASE64_STANDARD.decode(credentials.trim()).ok()?;
+    let (_, password) = std::str::from_utf8(&decoded).ok()?.split_once(':')?;
+    Some(password.to_owned())
 }
 
 #[derive(Clone, Copy)]

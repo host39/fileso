@@ -11,7 +11,7 @@ use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
 use crate::config::AppState;
-pub use crate::routes::files::content::{incoming, text};
+pub use crate::routes::files::content::{incoming, revision, send_file, text};
 
 /// Routes that answer within the request deadline.
 pub fn router() -> OpenApiRouter<AppState> {

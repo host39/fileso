@@ -12,7 +12,7 @@ use axum::http::header::{
 use axum::http::{HeaderMap, HeaderName, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use fileso_contracts::{DetailsResponse, EntryDto, ErrorResponse};
-use fileso_core::{ByteStream, DomainError, Entry, Replace};
+use fileso_core::{ByteStream, Caller, DomainError, Entry, FileService, Place, Replace};
 use fileso_middleware::{FileCaller, HttpError, QueryInput};
 use futures_util::{StreamExt, TryStreamExt, stream};
 use serde::Deserialize;
@@ -64,7 +64,17 @@ pub async fn download(
     headers: HeaderMap,
 ) -> Result<Response, HttpError> {
     let place = place(&share, &query.path)?;
-    let file = state.files.open(caller, &place).await?;
+    send_file(&state.files, caller, &place, &headers).await
+}
+
+/// Answers the conditions and the range in `headers`.
+pub async fn send_file(
+    files: &FileService,
+    caller: Caller,
+    place: &Place,
+    headers: &HeaderMap,
+) -> Result<Response, HttpError> {
+    let file = files.open(caller, place).await?;
     let entry = file.entry();
     let size = entry.size;
     let etag = etag(entry);
@@ -75,13 +85,13 @@ pub async fn download(
         (CACHE_CONTROL, "private, no-cache".to_owned()),
     ];
 
-    if text(&headers, &IF_NONE_MATCH).is_some_and(|known| names_etag(known, &etag)) {
+    if text(headers, &IF_NONE_MATCH).is_some_and(|known| names_etag(known, &etag)) {
         return answer(StatusCode::NOT_MODIFIED, common, Body::empty());
     }
 
     // An `If-Range` that no longer matches asks for the whole file.
-    let is_current = text(&headers, &IF_RANGE).is_none_or(|expected| expected == etag);
-    let requested = text(&headers, &RANGE)
+    let is_current = text(headers, &IF_RANGE).is_none_or(|expected| expected == etag);
+    let requested = text(headers, &RANGE)
         .filter(|_| is_current)
         .map_or(Requested::Whole, |range| parse_range(range, size));
 
@@ -140,7 +150,7 @@ pub async fn upload(
 ) -> Result<Json<DetailsResponse<EntryDto>>, HttpError> {
     let place = place(&share, &query.path)?;
     let replace = match (query.overwrite, text(&headers, &IF_MATCH)) {
-        (true, Some(etag)) => Replace::Revision(etag.trim_matches('"').to_owned()),
+        (true, Some(etag)) => revision(etag),
         (true, None) => Replace::Always,
         (false, _) => Replace::Never,
     };
@@ -183,6 +193,11 @@ fn answer(
 
 pub fn text<'a>(headers: &'a HeaderMap, name: &HeaderName) -> Option<&'a str> {
     headers.get(name).and_then(|value| value.to_str().ok())
+}
+
+/// Reads an `If-Match` header with one `ETag`.
+pub fn revision(etag: &str) -> Replace {
+    Replace::Revision(etag.trim_matches('"').to_owned())
 }
 
 fn etag(entry: &Entry) -> String {

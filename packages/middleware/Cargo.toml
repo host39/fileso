@@ -9,8 +9,10 @@ license.workspace = true
 
 [dependencies]
 axum = { workspace = true }
+base64 = { workspace = true }
 fileso-contracts = { workspace = true }
 fileso-core = { workspace = true }
+futures-core = { workspace = true }
 rsauth = { workspace = true, features = ["axum", "password"] }
 serde = { workspace = true }
 tokio = { workspace = true }

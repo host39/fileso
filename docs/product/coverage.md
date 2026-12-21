@@ -14,7 +14,7 @@ Maps each item in [requirements.md](./requirements.md) to an issue or an explici
 | Android connections to SMB, FTP, SFTP or FISH, WebDAV and the Fileso server | [#8](https://github.com/host39/fileso/issues/8) | Open |
 | Direct transfer or relay through the server, and iOS platform limits | [ADR-009](../adr/009-transfer-routes-and-ios.md) | Done ([#9](https://github.com/host39/fileso/issues/9)) |
 | iOS file and transfer workflows | [#10](https://github.com/host39/fileso/issues/10) | Waits for the owner |
-| Shared locations in Dolphin, Thunar if feasible | [#11](https://github.com/host39/fileso/issues/11) | Open |
+| Shared locations in Dolphin, Thunar if feasible | [File managers](../file-managers.md) | Done ([#11](https://github.com/host39/fileso/issues/11)) |
 | Optional device registration, chosen folders per device, online state | [#12](https://github.com/host39/fileso/issues/12) | Open |
 | Nextcloud, OneDrive, Google Drive and native desktop plugins | [#13](https://github.com/host39/fileso/issues/13) | Deferred |
 | Synchronized endpoints and credentials | None. End-to-end encryption is required if it is ever added | Deferred |
