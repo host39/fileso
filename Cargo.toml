@@ -27,6 +27,7 @@ rsauth = { git = "https://github.com/atb00ker/rsauth", rev = "a9a58dbf7df49645a9
 # External crates
 async-trait = "0.1.89"
 axum = "0.8.9"
+base64 = "0.22.1"
 bytes = "1.10.1"
 # Opens files relative to a folder handle and refuses paths and links that lead out of it.
 cap-std = "4.0.3"

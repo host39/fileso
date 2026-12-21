@@ -2,15 +2,19 @@
 //! temporary folder, so no test needs Postgres.
 
 use std::net::SocketAddr;
-use std::sync::Arc;
-use std::time::Duration;
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::{Duration, SystemTime};
+
+use async_trait::async_trait;
 
 use axum::Router;
 use axum::body::Body;
 use axum::extract::ConnectInfo;
 use axum::http::header::{AUTHORIZATION, CONTENT_TYPE, HOST};
 use axum::http::{HeaderMap, Method, Request, StatusCode};
-use fileso_core::{Environment, FileService, LogLevel};
+use fileso_core::{
+    DomainResult, Environment, FileService, LogLevel, Upload, UploadRepository, UploadService,
+};
 use fileso_database::{DbConfig, DbSsl};
 use fileso_storage::LocalStore;
 use http_body_util::BodyExt;
@@ -20,6 +24,7 @@ use rsauth::{AuthConfig, RsAuth, Signups};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 use tower::ServiceExt;
+use uuid::Uuid;
 
 use crate::config::{AppConfig, Shares};
 use crate::{AppDependencies, create_app};
@@ -82,14 +87,15 @@ async fn build(config: AppConfig, shares: Shares) -> Router {
         .build()
         .await
         .expect("rsauth on fakes");
+    let store = Arc::new(LocalStore::new(shares.folders));
+    let files = Arc::new(FileService::new(shares.shares, store.clone()));
+    let uploads = UploadService::new(files.clone(), store, Arc::new(Uploads::default()));
     create_app(AppDependencies {
         db: fileso_database::create_pool(&config.db),
         config,
         auth,
-        files: Arc::new(FileService::new(
-            shares.shares,
-            Arc::new(LocalStore::new(shares.folders)),
-        )),
+        files,
+        uploads: Arc::new(uploads),
     })
 }
 
@@ -242,4 +248,50 @@ pub async fn get(app: Router, uri: &str) -> TestResponse {
         .body(Body::empty())
         .expect("request");
     send(app, request).await
+}
+
+/// Uploads in memory, oldest first.
+#[derive(Default)]
+struct Uploads(Mutex<Vec<Upload>>);
+
+impl Uploads {
+    fn all(&self) -> MutexGuard<'_, Vec<Upload>> {
+        self.0.lock().expect("no panic while locked")
+    }
+}
+
+#[async_trait]
+impl UploadRepository for Uploads {
+    async fn create(&self, upload: &Upload) -> DomainResult<()> {
+        self.all().push(upload.clone());
+        Ok(())
+    }
+
+    async fn find(&self, id: Uuid) -> DomainResult<Option<Upload>> {
+        Ok(self.all().iter().find(|upload| upload.id() == id).cloned())
+    }
+
+    async fn list(&self) -> DomainResult<Vec<Upload>> {
+        Ok(self.all().iter().rev().cloned().collect())
+    }
+
+    async fn list_expired(&self, now: SystemTime) -> DomainResult<Vec<Upload>> {
+        let mut uploads = self.all().clone();
+        uploads.retain(|upload| upload.expires_at <= now);
+        Ok(uploads)
+    }
+
+    async fn update(&self, changed: &Upload) -> DomainResult<()> {
+        for upload in self.all().iter_mut() {
+            if upload.id() == changed.id() {
+                upload.clone_from(changed);
+            }
+        }
+        Ok(())
+    }
+
+    async fn delete(&self, id: Uuid) -> DomainResult<()> {
+        self.all().retain(|upload| upload.id() != id);
+        Ok(())
+    }
 }

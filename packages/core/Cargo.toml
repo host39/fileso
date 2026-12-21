@@ -14,9 +14,8 @@ futures-core = { workspace = true }
 ipnet = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
-
-[dev-dependencies]
-tokio = { workspace = true }
+tokio = { workspace = true, features = ["sync"] }
+uuid = { workspace = true, features = ["v4"] }
 
 [lints]
 workspace = true

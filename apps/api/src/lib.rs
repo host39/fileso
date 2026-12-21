@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 use axum::Router;
 use axum::middleware::from_fn;
-use fileso_core::FileService;
+use fileso_core::{FileService, UploadService};
 use fileso_database::DbPool;
 use fileso_middleware::{
     CorsOptions, Gate, cors, not_found, request_id, request_logger, security_headers,
@@ -25,6 +25,7 @@ pub struct AppDependencies {
     pub db: DbPool,
     pub auth: RsAuth,
     pub files: Arc<FileService>,
+    pub uploads: Arc<UploadService>,
 }
 
 pub fn create_app(dependencies: AppDependencies) -> Router {
@@ -33,6 +34,7 @@ pub fn create_app(dependencies: AppDependencies) -> Router {
         db,
         auth,
         files,
+        uploads,
     } = dependencies;
 
     let cors_options = CorsOptions {
@@ -48,6 +50,7 @@ pub fn create_app(dependencies: AppDependencies) -> Router {
         config: Arc::new(config),
         db,
         files,
+        uploads,
     };
 
     let (router, openapi) = routes::router(&auth, gate).split_for_parts();

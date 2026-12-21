@@ -11,6 +11,7 @@ pub mod envelopes;
 pub mod error;
 pub mod files;
 pub mod health;
+pub mod uploads;
 
 pub use crate::envelopes::{DetailsResponse, ListResponse};
 pub use crate::error::ErrorResponse;
@@ -19,3 +20,4 @@ pub use crate::files::{
     TransferRequest,
 };
 pub use crate::health::{HealthResponse, ReadyResponse, RootResponse};
+pub use crate::uploads::{FinishUploadRequest, UploadDto, UploadProblem, UploadStatus};

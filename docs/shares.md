@@ -57,4 +57,4 @@ A page on the internet can point its own host name at a private address and read
 
 ## Changes Are Complete or Absent
 
-An upload or copy is written to a hidden file beside its destination, flushed to disk and then renamed. A dropped connection or a full disk leaves the old file as it was. Names that begin with `.fileso-part-` are reserved for this: they are not listed and cannot be used. After a crash, a leftover such file can be deleted by hand while the server is stopped.
+An upload or copy is written to a hidden file beside its destination, flushed to disk and then renamed. A dropped connection or a full disk leaves the old file as it was. Names that begin with `.fileso-part-` are reserved for this: they are not listed and cannot be used. [Large transfers](./transfers.md) keep theirs until they are finished or expire. After a crash during a copy or a simple upload, the leftover file can be deleted by hand while the server is stopped.

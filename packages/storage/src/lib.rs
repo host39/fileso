@@ -9,6 +9,7 @@
 mod copy;
 mod error;
 mod local_store;
+mod part;
 mod staging;
 
 pub use crate::local_store::LocalStore;

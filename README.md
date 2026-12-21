@@ -98,6 +98,7 @@ See [docs/env.md](./docs/env.md) for the full reference. `make setup` copies `ap
 - **Authentication**: [docs/adr/005-authentication-with-rsauth.md](./docs/adr/005-authentication-with-rsauth.md) (use rsauth, never hand-rolled auth)
 - **File server**: [docs/adr/007-file-server.md](./docs/adr/007-file-server.md)
 - **Shares**: [docs/shares.md](./docs/shares.md) (which folders, read-only or read-write, for whom)
+- **Large transfers**: [docs/transfers.md](./docs/transfers.md) (how a client uploads, resumes and handles problems)
 - **Environment variables**: [docs/env.md](./docs/env.md)
 - **OpenAPI / Swagger**: [docs/openapi.md](./docs/openapi.md)
 - [Deploy the API container](./docs/deployment-container.md) with PostgreSQL and a reverse proxy for TLS

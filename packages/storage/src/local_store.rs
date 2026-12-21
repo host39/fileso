@@ -61,7 +61,7 @@ impl LocalStore {
         })
     }
 
-    fn folder(&self, place: &Place) -> DomainResult<Dir> {
+    pub(crate) fn folder(&self, place: &Place) -> DomainResult<Dir> {
         let root = self.root(&place.share)?;
         if place.path.is_root() {
             return Ok(root);
@@ -70,11 +70,11 @@ impl LocalStore {
             .map_err(|error| disk_error(error, place))
     }
 
-    fn parent(&self, place: &Place) -> DomainResult<Dir> {
+    pub(crate) fn parent(&self, place: &Place) -> DomainResult<Dir> {
         self.folder(&Place::new(place.share.clone(), place.path.parent()))
     }
 
-    fn read_entry(&self, place: &Place) -> DomainResult<Entry> {
+    pub(crate) fn read_entry(&self, place: &Place) -> DomainResult<Entry> {
         let root = self.root(&place.share)?;
         if place.path.is_root() {
             let metadata = root
@@ -363,7 +363,7 @@ impl OpenFile for LocalFile {
 }
 
 /// File system calls wait for the disk, so they run on the blocking pool.
-async fn blocking<T: Send + 'static>(
+pub async fn blocking<T: Send + 'static>(
     work: impl FnOnce() -> DomainResult<T> + Send + 'static,
 ) -> DomainResult<T> {
     tokio::task::spawn_blocking(work)

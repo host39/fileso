@@ -91,7 +91,7 @@ pub fn put(
 /// The code [`put`] fails with when a rename cannot do the job.
 pub const OTHER_DISK: &str = "OTHER_DISK";
 
-fn replaceable(target: (&Dir, &str), place: &Place, replace: &Replace) -> DomainResult<()> {
+pub fn replaceable(target: (&Dir, &str), place: &Place, replace: &Replace) -> DomainResult<()> {
     let current = match target.0.symlink_metadata(target.1) {
         Ok(metadata) => Some(metadata),
         Err(error) if error.kind() == io::ErrorKind::NotFound => None,
