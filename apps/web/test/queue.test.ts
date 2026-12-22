@@ -33,6 +33,7 @@ const clip = {
   name: "clip.mp4",
   path: "Videos/clip.mp4",
   kind: "file",
+  isLink: false,
   size: 3,
   modifiedAt: null,
   revision: "1",

@@ -427,20 +427,9 @@ impl Remote for Sftp {
     async fn rename(&self, source: &str, target: &str, replace: bool) -> Outcome<()> {
         self.run(false, source, |session, source| async move {
             let target = self.path(&session, target);
-            if !replace {
-                session.sftp.rename(source, target).await?;
-            } else if session.replaces {
+            if replace && session.replaces {
                 session.sftp.posix_rename(source, target).await?;
             } else {
-                match session
-                    .sftp
-                    .remove(target.as_str())
-                    .await
-                    .map_err(Failure::from)
-                {
-                    Ok(_) | Err(Failure::NotFound) => {}
-                    Err(error) => return Err(error),
-                }
                 session.sftp.rename(source, target).await?;
             }
             Ok(())

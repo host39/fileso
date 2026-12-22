@@ -53,7 +53,8 @@ A page on the internet can point its own host name at a private address and read
 - A symbolic link works when it leads to a place inside the same share. One that leads out is listed with the kind `other` and cannot be opened.
 - Deleting or moving a link affects the link, not its target.
 - Sockets, pipes and devices are listed as `other` and never opened.
-- Copying a folder leaves out links and special files and says how many in `skipped`.
+- Copying a folder leaves out links and special files and says how many in `skipped`. Between two devices the same holds, and moving a folder there leaves its links behind.
+- A listing marks a link with `isLink`.
 
 ## Changes Are Complete or Absent
 

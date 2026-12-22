@@ -205,6 +205,7 @@ async fn follows_links_that_stay_in_the_share() {
     symlink("a.txt", disk.path("inbox/link")).expect("link");
     let entry = disk.store.entry(&place("inbox/link")).await.expect("entry");
     assert_eq!((entry.kind, entry.size), (EntryKind::File, 1));
+    assert!(entry.is_link);
     let file = disk.store.open(&place("inbox/link")).await.expect("open");
     assert_eq!(read(file, 0..1).await, "a");
 }

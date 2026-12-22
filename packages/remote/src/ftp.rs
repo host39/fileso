@@ -181,13 +181,16 @@ impl Ftp {
     }
 
     fn path(&self, session: &Session, path: &str) -> Outcome<String> {
+        let folder = self.0.destination.folder.as_str();
         // A line break would start another command.
-        if path.contains(['\r', '\n']) {
+        if [folder, path]
+            .iter()
+            .any(|text| text.contains(['\r', '\n']))
+        {
             return Err(Failure::BadName);
         }
-        let folder = &self.0.destination.folder;
         let start = if folder.starts_with('/') {
-            folder.clone()
+            folder.to_owned()
         } else {
             below(&session.home, folder)
         };
@@ -342,21 +345,6 @@ async fn hidden(session: &mut Session, name: &str, path: &str) -> Outcome<Node> 
         modified: modified.map(|time| time.into()),
         tag: None,
     })
-}
-
-async fn rename(session: &mut Session, source: &str, target: &str, replace: bool) -> Outcome<()> {
-    match session
-        .ftp
-        .rename(source, target)
-        .await
-        .map_err(Failure::from)
-    {
-        Err(Failure::Refused(_)) if replace => {
-            session.ftp.rm(target).await?;
-            Ok(session.ftp.rename(source, target).await?)
-        }
-        result => result,
-    }
 }
 
 /// The data connection of one file. suppaftp keeps the name of its type to itself.
@@ -542,11 +530,14 @@ impl Remote for Ftp {
         .await
     }
 
-    /// Servers replace a file at `target`, or refuse to. Then the file has to go first.
-    async fn rename(&self, source: &str, target: &str, replace: bool) -> Outcome<()> {
+    /// Servers replace a file at `target`, or refuse to. No command tells them which.
+    async fn rename(&self, source: &str, target: &str, _replace: bool) -> Outcome<()> {
         self.run(false, source, |mut session, source| async move {
             let renamed = match self.path(&session, target) {
-                Ok(target) => rename(&mut session, &source, &target, replace).await,
+                Ok(target) => {
+                    let renamed = session.ftp.rename(source, target).await;
+                    renamed.map_err(Failure::from)
+                }
                 Err(failure) => Err(failure),
             };
             (session, renamed)
