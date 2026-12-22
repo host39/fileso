@@ -1,33 +1,29 @@
-import loadingIllustration from "@web/assets/images/loading.svg";
-import { CenteredPage } from "@web/components/Layout/CenteredPage";
-import type { FC } from "react";
 import "@web/components/Suspense/loading.css";
 
-export const DefaultLoading: FC = () => {
+const FILES = [0, 1, 2];
+const FOLDERS = [4, 76];
+
+/** Files move from one folder to the next. */
+export function DefaultLoading({ label = "Opening Fileso" }: { label?: string }) {
   return (
-    <CenteredPage innerClassName="flex flex-col items-center">
-      <img
-        src={loadingIllustration}
-        alt="Illustration of the application loading"
-        className="mx-auto mb-6 h-96 w-auto"
-      />
-      <div className="flex items-center gap-2 text-sm font-medium uppercase tracking-[0.2em] text-ink-soft">
-        <span className="flex items-center gap-1">
-          <span>Loading</span>
-          <span
-            className="block h-2 w-2 rounded-full bg-accent animate-dotFlash"
-            style={{ animationDelay: "0s" }}
+    <div role="status" className="app-loading">
+      <svg aria-hidden="true" className="app-loading-art" viewBox="0 0 120 80">
+        {FILES.map((file) => (
+          <g key={file} className="art-file" style={{ animationDelay: `${file * 0.8}s` }}>
+            <rect className="art-panel" x={15} y={24} width={18} height={24} rx={3} />
+            <path className="art-text" d="M20 32h8M20 38h8" />
+          </g>
+        ))}
+        {FOLDERS.map((x) => (
+          <path
+            key={x}
+            className="art-folder"
+            transform={`translate(${x} 38)`}
+            d="M0 5a5 5 0 0 1 5-5h9l5 5h16a5 5 0 0 1 5 5v19a5 5 0 0 1-5 5H5a5 5 0 0 1-5-5Z"
           />
-          <span
-            className="block h-2 w-2 rounded-full bg-accent animate-dotFlash"
-            style={{ animationDelay: "0.2s" }}
-          />
-          <span
-            className="block h-2 w-2 rounded-full bg-accent animate-dotFlash"
-            style={{ animationDelay: "0.4s" }}
-          />
-        </span>
-      </div>
-    </CenteredPage>
+        ))}
+      </svg>
+      {label}
+    </div>
   );
-};
+}

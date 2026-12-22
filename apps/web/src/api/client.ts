@@ -38,9 +38,16 @@ export function requestHeaders(): Record<string, string> {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
+/** What a proxy means when the server behind it is down or still starting. */
+const NO_ANSWER = [502, 503, 504];
+
 /** The error in an answer that is not a success. A session that ended signs out every screen. */
 export function failure(status: number, text: string, path: string): ApiError {
-  let body: ErrorResponse = { error: `The server answered with status ${status}.` };
+  let body: ErrorResponse = {
+    error: NO_ANSWER.includes(status)
+      ? "The server is not answering. Try again in a moment."
+      : `The server answered with status ${status}.`,
+  };
   try {
     body = errorResponseSchema.parse(JSON.parse(text));
   } catch {
