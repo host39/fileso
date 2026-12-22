@@ -69,13 +69,37 @@ impl RemoteStore {
 
     async fn put(&self, staged: &str, target: &Place, replace: &Replace) -> DomainResult<Entry> {
         self.admit(target, replace).await?;
-        let replaces = *replace != Replace::Never;
         let path = target.path.as_str();
-        self.remote
-            .rename(staged, path, replaces)
-            .await
-            .map_err(|failure| failure.about(target))?;
+        let renamed = if *replace == Replace::Never {
+            self.remote.rename(staged, path, false).await
+        } else {
+            self.replace(staged, &target.path).await
+        };
+        renamed.map_err(|failure| failure.about(target))?;
         self.read_entry(target).await
+    }
+
+    /// Some servers only rename to a free name. There the old file steps aside, and comes back
+    /// when the new one cannot take its place.
+    async fn replace(&self, source: &str, target: &EntryPath) -> Outcome<()> {
+        let path = target.as_str();
+        let refused = match self.remote.rename(source, path, true).await {
+            Err(failure @ (Failure::Refused(_) | Failure::Exists)) => failure,
+            result => return result,
+        };
+        let aside = beside(target, &format!("{WHOLE_PREFIX}{}", Uuid::new_v4()));
+        if self.remote.rename(path, &aside, false).await.is_err() {
+            return Err(refused);
+        }
+        let renamed = self.remote.rename(source, path, false).await;
+        let cleaned = match renamed {
+            Ok(()) => self.remote.remove_file(&aside).await,
+            Err(_) => self.remote.rename(&aside, path, false).await,
+        };
+        if let Err(failure) = cleaned {
+            tracing::warn!(error = %failure, aside, "remote.replace.cleanup.failed");
+        }
+        renamed
     }
 
     async fn store(&self, staged: &str, mut content: ByteStream) -> Outcome<()> {
@@ -128,6 +152,7 @@ fn describe(path: EntryPath, node: &Node) -> Entry {
     Entry {
         path,
         kind,
+        is_link: node.kind == NodeKind::Link,
         size: if kind == EntryKind::File {
             node.size
         } else {
@@ -217,7 +242,10 @@ impl FileStore for RemoteStore {
                     NodeKind::Link => self.remote.stat(path.as_str()).await.ok(),
                     _ => None,
                 };
-                describe(path, target.as_ref().unwrap_or(&node))
+                Entry {
+                    is_link: node.kind == NodeKind::Link,
+                    ..describe(path, target.as_ref().unwrap_or(&node))
+                }
             })
             .buffered(AT_ONCE)
             .collect()
@@ -376,5 +404,97 @@ impl PartStore for RemoteStore {
             }
             Err(failure) => Err(failure.about(&part.folder)),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeSet;
+    use std::sync::{Mutex, PoisonError};
+
+    use super::*;
+
+    /// Files without content on a server that only renames to a free name.
+    struct Careful(Mutex<BTreeSet<String>>);
+
+    impl Careful {
+        fn with(files: &[&str]) -> Arc<Self> {
+            let files = files.iter().map(|&name| name.to_owned());
+            Arc::new(Self(Mutex::new(files.collect())))
+        }
+
+        fn files(&self) -> std::sync::MutexGuard<'_, BTreeSet<String>> {
+            self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        }
+    }
+
+    #[async_trait]
+    impl Remote for Careful {
+        async fn stat(&self, path: &str) -> Outcome<Node> {
+            let known = self.files().contains(path);
+            known
+                .then(|| Node {
+                    name: path.to_owned(),
+                    kind: NodeKind::File,
+                    size: 0,
+                    modified: None,
+                    tag: None,
+                })
+                .ok_or(Failure::NotFound)
+        }
+
+        async fn list(&self, _path: &str) -> Outcome<Vec<Node>> {
+            Err(Failure::Unsupported)
+        }
+
+        async fn open(&self, _path: &str) -> Outcome<(Node, Box<dyn Content>)> {
+            Err(Failure::Unsupported)
+        }
+
+        async fn write(&self, _path: &str, _offset: u64) -> Outcome<Box<dyn Writer>> {
+            Err(Failure::Unsupported)
+        }
+
+        async fn create_folder(&self, _path: &str) -> Outcome<()> {
+            Err(Failure::Unsupported)
+        }
+
+        async fn rename(&self, source: &str, target: &str, _replace: bool) -> Outcome<()> {
+            let mut files = self.files();
+            if files.contains(target) || !files.remove(source) {
+                return Err(Failure::Refused("550".to_owned()));
+            }
+            files.insert(target.to_owned());
+            Ok(())
+        }
+
+        async fn remove_file(&self, path: &str) -> Outcome<()> {
+            let removed = self.files().remove(path);
+            removed.then_some(()).ok_or(Failure::NotFound)
+        }
+
+        async fn remove_folder(&self, _path: &str) -> Outcome<()> {
+            Err(Failure::Unsupported)
+        }
+    }
+
+    #[tokio::test]
+    async fn replaces_on_a_server_that_only_renames_to_a_free_name() {
+        let remote = Careful::with(&["docs/new", "docs/old"]);
+        let store = RemoteStore::new(remote.clone());
+        let target = EntryPath::parse("docs/old").expect("path");
+        let replaced = store.replace("docs/new", &target).await;
+        replaced.expect("replaces");
+        assert_eq!(*remote.files(), BTreeSet::from(["docs/old".to_owned()]));
+    }
+
+    #[tokio::test]
+    async fn keeps_the_old_file_when_the_new_one_cannot_replace_it() {
+        let remote = Careful::with(&["docs/old"]);
+        let store = RemoteStore::new(remote.clone());
+        let target = EntryPath::parse("docs/old").expect("path");
+        let replaced = store.replace("docs/gone", &target).await;
+        assert!(matches!(replaced, Err(Failure::Refused(_))));
+        assert_eq!(*remote.files(), BTreeSet::from(["docs/old".to_owned()]));
     }
 }

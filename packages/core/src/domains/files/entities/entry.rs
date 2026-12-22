@@ -16,6 +16,9 @@ pub enum EntryKind {
 pub struct Entry {
     pub path: EntryPath,
     pub kind: EntryKind,
+    /// A link, with everything else telling about its target. Some servers only say so in the list
+    /// of a folder.
+    pub is_link: bool,
     /// Bytes of a file, `0` for anything else.
     pub size: u64,
     pub modified: Option<SystemTime>,

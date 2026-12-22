@@ -11,6 +11,10 @@ name: string,
  */
 path: string, kind: EntryType, 
 /**
+ * A link, with everything else telling about its target.
+ */
+isLink: boolean, 
+/**
  * Bytes of a file, `0` for anything else.
  */
 size: number, 

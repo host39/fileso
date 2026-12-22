@@ -371,3 +371,47 @@ async fn shares_only_with_a_server() {
     assert_eq!(status["data"]["sharing"]["enabled"], false);
     assert!(!*device.services.sharing.active().borrow());
 }
+
+#[tokio::test]
+async fn moves_a_folder_without_what_its_links_lead_to() {
+    let (device, server) = (device().await, server().await);
+    let id = device.add(&server).await;
+    fs::create_dir_all(server.file("Trip/day")).expect("folder");
+    fs::write(server.file("Trip/a.txt"), "a").expect("file");
+    fs::write(server.file("Trip/day/b.txt"), "b").expect("file");
+    std::os::unix::fs::symlink("day", server.file("Trip/link")).expect("link");
+
+    let moved = device.start(remote(&id, "Trip"), phone("Trip"), true).await;
+    let done = device.wait(&moved, "finished").await;
+    assert!(done["message"].is_string(), "{done}");
+    assert!(device.files.path().join("Trip/a.txt").exists());
+    assert!(device.files.path().join("Trip/day/b.txt").exists());
+    assert!(!device.files.path().join("Trip/link").exists());
+    assert!(!server.file("Trip/a.txt").exists());
+    assert!(server.file("Trip/link").is_symlink());
+}
+
+#[tokio::test]
+async fn stops_sharing_when_the_connection_leads_to_another_server() {
+    let (device, first, second) = (device().await, server().await, server().await);
+    let id = device.add(&first).await;
+    let sharing = json!({ "enabled": true, "connection": id, "name": "Phone",
+        "folders": [{ "share": "main", "path": "Music", "access": "read_only" }] });
+    device.json("PUT", "/sharing", sharing).await;
+    let path = format!("/connections/{id}");
+
+    let (status, _) = device
+        .json("PUT", &path, request(&first, Some(TOKEN)))
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(*device.services.sharing.active().borrow());
+
+    let (status, _) = device
+        .json("PUT", &path, request(&second, Some(TOKEN)))
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(!*device.services.sharing.active().borrow());
+    let status = device.get("/sharing").await;
+    assert_eq!(status["data"]["sharing"]["enabled"], false);
+    assert_eq!(status["data"]["device"], json!(null));
+}

@@ -9,6 +9,7 @@ function entry(name: string, values: Partial<EntryDto> = {}): EntryDto {
     name,
     path: name,
     kind: "file",
+    isLink: false,
     size: 10,
     modifiedAt: "2026-12-21T00:00:00Z",
     revision: "1",

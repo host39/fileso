@@ -1,6 +1,6 @@
 //! Folders of the phone that the owner's other devices can open, through a Fileso server.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -36,6 +36,8 @@ struct Stored {
 #[derive(Clone, Deserialize, Serialize)]
 struct Registration {
     connection: String,
+    /// Of the server, the only one that may see the key.
+    address: String,
     /// The name it was registered with.
     name: String,
     device: String,
@@ -74,7 +76,7 @@ impl SharingService {
             agent: std::sync::Mutex::default(),
             active: watch::Sender::default(),
         };
-        service.restart().await;
+        service.run(&*service.current.lock().await).await;
         service
     }
 
@@ -134,10 +136,22 @@ impl SharingService {
         Ok(())
     }
 
-    /// Connects again, after the way to the server changed.
-    pub async fn restart(&self) {
-        let current = self.current.lock().await;
+    /// Connects again, after the way to the server changed. Sharing ends when it is another server,
+    /// which does not know this phone.
+    pub async fn restart(&self) -> DomainResult<()> {
+        let mut current = self.current.lock().await;
+        if let Some(known) = &current.registration {
+            let server = self.connections.fileso(&known.connection).await;
+            if !server.is_ok_and(|(address, ..)| address == known.address) {
+                current.registration = None;
+                if let Some(sharing) = &mut current.sharing {
+                    sharing.enabled = false;
+                }
+                self.saved.store(&*current).await?;
+            }
+        }
         self.run(&current).await;
+        Ok(())
     }
 
     pub fn halt(&self) {
@@ -209,30 +223,30 @@ impl SharingService {
         }))
     }
 
-    /// What the other devices see. A folder on a card that is not in the phone is left out.
+    /// What the other devices see. A folder on a card that is not in the phone is left out, but
+    /// keeps its name: another folder must not appear under it.
     fn shares(&self, folders: &[SharedFolder]) -> DomainResult<Vec<(Share, PathBuf)>> {
         let mut shares: Vec<(Share, PathBuf)> = Vec::new();
+        let mut taken = HashSet::new();
         for folder in folders {
             let path = EntryPath::parse(&folder.path)?;
             let storage = self
                 .storages
                 .iter()
                 .find(|storage| storage.share.as_str() == folder.share);
-            let Some(storage) = storage else { continue };
             let wanted = match path.as_str() {
-                "" => &storage.name,
+                "" => storage.map_or(folder.share.as_str(), |storage| &storage.name),
                 _ => path.name(),
             };
-            let is_taken = |name: &str| {
-                let mut known = shares.iter();
-                known.any(|(share, _)| share.name.as_str() == name)
-            };
+            let name = share_name(wanted, |name| taken.contains(name));
+            taken.insert(name.clone());
+            let Some(storage) = storage else { continue };
             let access = match folder.access {
                 ShareAccess::ReadOnly => Access::ReadOnly,
                 ShareAccess::ReadWrite => Access::ReadWrite,
             };
             let share = Share {
-                name: ShareName::parse(&share_name(wanted, is_taken))?,
+                name: ShareName::parse(&name)?,
                 access,
                 networks: Vec::new(),
             };
@@ -242,7 +256,7 @@ impl SharingService {
     }
 
     async fn register(&self, connection: String, name: &str) -> DomainResult<Registration> {
-        let (_, _, server) = self.connections.fileso(&connection).await?;
+        let (address, _, server) = self.connections.fileso(&connection).await?;
         let request = RegisterDeviceRequest {
             name: name.to_owned(),
         };
@@ -251,6 +265,7 @@ impl SharingService {
             .await?;
         Ok(Registration {
             connection,
+            address,
             name: name.to_owned(),
             device: answer.data.device.id,
             key: self.vault.seal(&answer.data.key).await?,
@@ -316,5 +331,45 @@ mod tests {
         assert_eq!(share_name("  (Übung) ", |_| false), "bung");
         assert_eq!(share_name("写真", |_| false), "folder");
         assert_eq!(share_name("Music", |name| name == "music"), "music-2");
+    }
+
+    #[tokio::test]
+    async fn keeps_the_name_of_a_folder_while_the_card_of_another_is_missing() {
+        struct Plain;
+
+        #[async_trait::async_trait]
+        impl Vault for Plain {
+            async fn seal(&self, secret: &str) -> DomainResult<String> {
+                Ok(secret.to_owned())
+            }
+
+            async fn open(&self, sealed: &str) -> DomainResult<String> {
+                Ok(sealed.to_owned())
+            }
+        }
+
+        let state = tempfile::tempdir().expect("state");
+        let main = Storage {
+            share: ShareName::parse("main").expect("share"),
+            name: "Main Storage".to_owned(),
+            path: PathBuf::from("/main"),
+            removable: false,
+        };
+        let vault = Arc::new(Plain);
+        let connections = Connections::load(state.path().into(), "/api".into(), vault.clone());
+        let connections = Arc::new(connections.await);
+        let service =
+            SharingService::load(state.path().into(), vec![main], connections, vault).await;
+        let folders = ["card", "main"].map(|share| SharedFolder {
+            share: share.to_owned(),
+            path: "Music".to_owned(),
+            access: ShareAccess::ReadOnly,
+        });
+        let shares = service.shares(&folders).expect("shares");
+        let names: Vec<_> = shares
+            .iter()
+            .map(|(share, _)| share.name.as_str())
+            .collect();
+        assert_eq!(names, ["music-2"]);
     }
 }

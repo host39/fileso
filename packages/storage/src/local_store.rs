@@ -374,12 +374,16 @@ pub async fn blocking<T: Send + 'static>(
 /// What `name` in `folder` is. A link counts as what it points to while that is in the share.
 fn inspect(folder: &Dir, name: &str, path: EntryPath) -> io::Result<Entry> {
     let own = folder.symlink_metadata(name)?;
-    let metadata = if own.is_symlink() {
+    let is_link = own.is_symlink();
+    let metadata = if is_link {
         folder.metadata(name).unwrap_or(own)
     } else {
         own
     };
-    Ok(describe(path, &metadata))
+    Ok(Entry {
+        is_link,
+        ..describe(path, &metadata)
+    })
 }
 
 fn describe(path: EntryPath, metadata: &Metadata) -> Entry {
@@ -393,6 +397,7 @@ fn describe(path: EntryPath, metadata: &Metadata) -> Entry {
     Entry {
         path,
         kind,
+        is_link: false,
         size: if kind == EntryKind::File {
             metadata.len()
         } else {

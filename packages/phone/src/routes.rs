@@ -96,7 +96,7 @@ async fn reconnect(
     JsonBody(input): JsonBody<ConnectionRequest>,
 ) -> Result<Json<DetailsResponse<ConnectionDto>>, HttpError> {
     let data = state.connections.change(&id, input).await?;
-    state.sharing.restart().await;
+    state.sharing.restart().await?;
     Ok(Json(DetailsResponse { data }))
 }
 

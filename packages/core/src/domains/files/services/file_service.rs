@@ -154,6 +154,7 @@ mod tests {
         Entry {
             path: place.path.clone(),
             kind: EntryKind::File,
+            is_link: false,
             size: 0,
             modified: None,
             revision: "1".to_owned(),

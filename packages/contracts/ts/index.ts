@@ -130,6 +130,7 @@ export const entrySchema = z.object({
   name: z.string(),
   path: z.string(),
   kind: entryTypeSchema,
+  isLink: z.boolean(),
   size: z.number().int().nonnegative(),
   modifiedAt: z.iso.datetime().nullable(),
   revision: z.string(),

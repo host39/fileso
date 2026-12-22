@@ -104,6 +104,7 @@ async function putEntry(
   } else if (entry.kind === "folder") {
     await makeFolder(target);
     for (const inner of await fetchFolder(from)) {
+      if (inner.isLink) continue;
       await putEntry(child(target, inner.name), child(from, inner.name), inner, overwrite);
     }
   }

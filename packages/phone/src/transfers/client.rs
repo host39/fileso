@@ -48,6 +48,11 @@ impl Problem {
     pub fn is_missing(&self) -> bool {
         self.status == 404
     }
+
+    /// The answer to [`Client::offset`] has no body, so only the status tells.
+    pub fn is_blocked(&self) -> bool {
+        self.status == 422
+    }
 }
 
 pub type Answer<T> = Result<T, Problem>;

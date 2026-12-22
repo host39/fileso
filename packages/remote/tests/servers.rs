@@ -315,8 +315,8 @@ async fn sftp_leaves_the_target_of_a_link_alone() {
     let store = RemoteStore::new(open(&destination));
     // `start.sh` made it: a folder with a link to a folder with a file.
     let listed = store.list(&place("links"), PAGE).await.expect("lists");
-    let kinds: Vec<_> = listed.items.iter().map(|entry| entry.kind).collect();
-    assert_eq!(kinds, [EntryKind::Folder]);
+    let kinds = listed.items.iter().map(|entry| (entry.kind, entry.is_link));
+    assert_eq!(kinds.collect::<Vec<_>>(), [(EntryKind::Folder, true)]);
     store.delete(&place("links"), true).await.expect("deletes");
     assert_eq!(names(&store, "kept").await, ["file"]);
 }

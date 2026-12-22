@@ -37,6 +37,8 @@ pub struct EntryDto {
     /// Names joined with `/`, relative to the share.
     pub path: String,
     pub kind: EntryType,
+    /// A link, with everything else telling about its target.
+    pub is_link: bool,
     /// Bytes of a file, `0` for anything else.
     pub size: u64,
     /// RFC 3339, in UTC.

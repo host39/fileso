@@ -68,7 +68,8 @@ pub trait Remote: Send + Sync {
 
     async fn create_folder(&self, path: &str) -> Outcome<()>;
 
-    /// `replace` allows a file at `target`.
+    /// `replace` allows a file at `target`. A server that cannot replace it in one step refuses,
+    /// and leaves both files as they are.
     async fn rename(&self, source: &str, target: &str, replace: bool) -> Outcome<()>;
 
     /// Copies on the server, a folder with everything in it.

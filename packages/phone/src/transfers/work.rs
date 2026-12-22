@@ -120,7 +120,8 @@ impl Work<'_> {
             if steps[index].folder {
                 let folder = steps[index].path.clone();
                 for entry in self.client.list(&below(&source, &folder)).await? {
-                    if entry.kind == EntryType::Other {
+                    // What a link leads to is not part of the folder, and a move would delete it.
+                    if entry.is_link || entry.kind == EntryType::Other {
                         skipped += 1;
                         continue;
                     }
@@ -177,7 +178,7 @@ impl Work<'_> {
         let device = target.device.as_deref();
         let known = match &upload {
             None => None,
-            Some(id) => match self.client.offset(device, id).await {
+            Some(id) => match self.offset(&target, id, step, overwrite).await {
                 Ok(offset) => Some((id.clone(), offset)),
                 // It waited for too long.
                 Err(problem) if problem.is_missing() => None,
@@ -221,6 +222,24 @@ impl Work<'_> {
             };
         }
         Ok(())
+    }
+
+    /// The next byte to send. An upload that has every byte but could not take its name, for
+    /// example because the connection broke off, tries that again.
+    async fn offset(
+        &self,
+        target: &LocationDto,
+        id: &str,
+        step: &Step,
+        overwrite: bool,
+    ) -> Answer<u64> {
+        match self.client.offset(target.device.as_deref(), id).await {
+            Err(problem) if problem.is_blocked() => {
+                self.client.finish(target, id, overwrite).await?;
+                Ok(step.size)
+            }
+            result => result,
+        }
     }
 
     /// Sends the file in one piece, to a server that cannot go on with a part.
@@ -310,7 +329,7 @@ impl Work<'_> {
         }
         if kept {
             self.record.with(|record| {
-                record.message = Some("Some of it changed meanwhile and stayed behind.".to_owned());
+                record.message = Some("Links and what changed meanwhile stayed behind.".to_owned());
             });
         }
         Ok(())
@@ -371,5 +390,58 @@ impl Content {
             self.record.with(|record| record.part += count);
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use axum::Router;
+    use axum::http::StatusCode;
+    use axum::routing::{head, post};
+    use fileso_contracts::StartTransferRequest;
+    use futures_util::FutureExt;
+
+    use super::*;
+
+    fn location(path: &str) -> LocationDto {
+        LocationDto {
+            device: None,
+            share: "main".to_owned(),
+            path: path.to_owned(),
+        }
+    }
+
+    #[tokio::test]
+    async fn finishes_an_upload_that_only_lacks_its_name() {
+        let blocked = head(async || StatusCode::UNPROCESSABLE_ENTITY);
+        let router = Router::new()
+            .route("/uploads/known", blocked)
+            .route("/uploads/known/finish", post(async || StatusCode::OK));
+        let mut record = Record::new(
+            1,
+            StartTransferRequest {
+                source: location("a"),
+                target: location("b"),
+                moves: false,
+                overwrite: false,
+            },
+        );
+        record.upload = Some("known".to_owned());
+        record.steps = Some(vec![Step {
+            path: String::new(),
+            folder: false,
+            size: 5,
+            revision: "1".to_owned(),
+            done: false,
+        }]);
+        let record = Shared::new(record);
+        let save = || async {}.boxed();
+        let work = Work {
+            client: &Client::new(router, ""),
+            record: &record,
+            save: &save,
+        };
+        work.run().await.expect("nothing left to send");
+        assert_eq!(record.get().sent(), 5);
     }
 }

@@ -23,6 +23,7 @@ pub fn entry_dto(entry: &Entry) -> EntryDto {
             EntryKind::Folder => EntryType::Folder,
             EntryKind::Other => EntryType::Other,
         },
+        is_link: entry.is_link,
         size: entry.size,
         modified_at: entry.modified.and_then(rfc3339),
         revision: entry.revision.clone(),
