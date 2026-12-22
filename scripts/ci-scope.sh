@@ -26,7 +26,7 @@ classify() (
         [[ "$path" != packages/contracts/* ]] || web=true ;;
       apps/web/package.json|scripts/compress-web.mjs) web=true image=true ;;
       apps/web/*) web=true ;;
-      apps/api/*|apps/device/*|packages/core/*|packages/database/*|packages/logger/*|packages/middleware/*|packages/phone/*|packages/routes/*|\
+      apps/api/*|apps/device/*|packages/core/*|packages/database/*|packages/logger/*|packages/middleware/*|packages/phone/*|packages/remote/*|packages/routes/*|\
       packages/storage/*|packages/tunnel/*)
         rust=true ;;
       rustfmt.toml) rust=true ;;

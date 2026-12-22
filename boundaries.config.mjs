@@ -62,6 +62,22 @@ export default {
       to: ["fileso-api", "fileso-database", "rsauth", "sqlx"],
     },
     {
+      name: "remote-no-apps",
+      severity: "error",
+      comment: "packages/remote only reads and writes files on other machines",
+      from: "fileso-remote",
+      to: [
+        "fileso-api",
+        "fileso-contracts",
+        "fileso-database",
+        "fileso-middleware",
+        "fileso-storage",
+        "axum",
+        "rsauth",
+        "sqlx",
+      ],
+    },
+    {
       name: "tunnel-no-accounts",
       severity: "error",
       comment: "packages/tunnel only connects a device and the server",
