@@ -8,6 +8,14 @@
     <!-- To open an app installer. Android asks before it installs anything. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- Android 17 asks before an app reaches a server in the network at home. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <!-- Transfers and shared folders go on while another app is on the screen. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
     <!-- No backup: the names and places of files should not leave the phone. -->
     <application
         android:allowBackup="false"
@@ -28,6 +36,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Android ends services for data after six hours a day, too short for large files. -->
+        <service
+            android:name=".BackgroundService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Copies files and keeps shared folders reachable for the owner's other devices" />
+        </service>
 
         <provider
             android:name="androidx.core.content.FileProvider"

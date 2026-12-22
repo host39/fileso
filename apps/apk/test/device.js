@@ -4,11 +4,16 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
+import { createServer } from "node:http";
 import path from "node:path";
 import { _android } from "playwright-core";
 
 const APP = "com.host39.fileso";
 const FOLDER = "/sdcard/Documents/Fileso Test";
+const DOWNLOADED = "/sdcard/Download/slow.bin";
+const SLOW_BYTES = 4_000_000;
+const SLOW_PARTS = 80;
+const PASSWORD = "pass word";
 const SCREENSHOTS = path.join(import.meta.dirname, "screenshots");
 const PIXEL =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
@@ -19,6 +24,7 @@ const read = (file) => shell(`cat '${file}'`);
 const exists = (file) => shell(`[ -e '${file}' ] && echo yes || true`) === "yes";
 const inFront = () => shell("dumpsys activity activities | grep topResumedActivity || true");
 const pressBack = () => shell("input keyevent KEYCODE_BACK");
+const staysActive = () => shell(`dumpsys activity services ${APP}`).includes("BackgroundService");
 
 async function until(check, what) {
   for (let left = 60; left > 0; left -= 1) {
@@ -28,12 +34,45 @@ async function until(check, what) {
   assert.fail(`Never happened: ${what}`);
 }
 
+/** A WebDAV server with one file, which takes eight seconds to arrive. */
+const server = createServer((request, response) => {
+  const pair = Buffer.from(`tester:${PASSWORD}`).toString("base64");
+  if (request.headers.authorization !== `Basic ${pair}`) {
+    response.writeHead(401).end();
+    return;
+  }
+  if (request.method === "PROPFIND") {
+    const file = `<response><href>/slow.bin</href><propstat><prop><resourcetype/>
+      <getcontentlength>${SLOW_BYTES}</getcontentlength><getetag>"1"</getetag></prop></propstat></response>`;
+    const folder =
+      "<response><href>/</href><propstat><prop><resourcetype><collection/></resourcetype></prop></propstat></response>";
+    const listed = request.headers.depth === "1" ? folder + file : folder;
+    const found = request.url === "/" ? listed : file;
+    response.writeHead(207, { "content-type": "application/xml" });
+    response.end(`<multistatus xmlns="DAV:">${found}</multistatus>`);
+    return;
+  }
+  response.writeHead(200, { "content-length": SLOW_BYTES });
+  let left = SLOW_PARTS;
+  const timer = setInterval(() => {
+    response.write(Buffer.alloc(SLOW_BYTES / SLOW_PARTS, left));
+    left -= 1;
+    if (left > 0) return;
+    clearInterval(timer);
+    response.end();
+  }, 100);
+  response.on("close", () => clearInterval(timer));
+});
+await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+
 const [apk] = process.argv.slice(2);
 mkdirSync(SCREENSHOTS, { recursive: true });
 adb("install", "-r", apk);
 shell(`pm clear ${APP}`);
 shell(`appops set --uid ${APP} MANAGE_EXTERNAL_STORAGE default`);
-shell(`rm -rf '${FOLDER}'; mkdir -p '${FOLDER}/Target' '${FOLDER}/Folder/Inner'`);
+// Its question would cover the page.
+shell(`pm grant ${APP} android.permission.POST_NOTIFICATIONS || true`);
+shell(`rm -rf '${FOLDER}' ${DOWNLOADED}; mkdir -p '${FOLDER}/Target' '${FOLDER}/Folder/Inner'`);
 shell(`echo hello > '${FOLDER}/note.txt'; echo deep > '${FOLDER}/Folder/Inner/deep.txt'`);
 shell(`echo ${PIXEL} | base64 -d > '${FOLDER}/pixel.png'`);
 
@@ -65,6 +104,12 @@ const row = (name) => page.getByRole("listitem").filter({ hasText: name });
 const open = (name) => row(name).getByRole("button").click();
 const select = (name) =>
   page.getByRole("checkbox", { name: `Select ${name}`, exact: true }).check();
+const goToStart = async () => {
+  while (!(await button("Settings").isVisible())) {
+    await button("Back").click();
+    await page.waitForTimeout(200);
+  }
+};
 const more = async (name) => {
   await button("More Options").click();
   await button(name).click();
@@ -159,10 +204,7 @@ const steps = {
   "copies to a memory card and moves from it": async () => {
     await select("note.txt");
     await button("Copy").click();
-    while (!(await button("Settings").isVisible())) {
-      await button("Back").click();
-      await page.waitForTimeout(200);
-    }
+    await goToStart();
     const card = page.getByRole("link", { name: /used$/ }).nth(1);
     await card.waitFor();
     const share = decodeURIComponent((await card.getAttribute("href")).split("/")[2]);
@@ -184,6 +226,46 @@ const steps = {
     assert.equal(read(`${FOLDER}/Made Here/note.txt`), "hello");
     assert.ok(!exists(`${folder}/note.txt`));
   },
+  "adds a connection": async () => {
+    await goToStart();
+    await button("Add Connection").click();
+    await button("WebDAV").click();
+    await page.getByLabel("Name", { exact: true }).fill("Test Server");
+    // The emulator's address for the machine it runs on.
+    await page.getByLabel("Address").fill(`http://10.0.2.2:${server.address().port}`);
+    await page.getByText("Without encryption").waitFor();
+    await page.getByLabel("Username").fill("tester");
+    await page.getByLabel("Password", { exact: true }).fill("wrong");
+    await button("Connect").click();
+    await page.getByRole("alert").waitFor();
+    await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+    await button("Connect").click();
+    await page.getByRole("link", { name: /Test Server/ }).click();
+    await row("slow.bin").waitFor();
+  },
+  "downloads while another app is in front": async () => {
+    await button("Download slow.bin").click();
+    await until(staysActive, "the service that keeps the app alive");
+    shell("input keyevent KEYCODE_HOME");
+    await until(() => !inFront().includes(APP), "the start screen of the phone");
+    assert.ok(!exists(DOWNLOADED), "It was too fast to tell.");
+    await until(() => exists(DOWNLOADED), "the whole file");
+    assert.equal(shell(`stat -c %s ${DOWNLOADED}`), String(SLOW_BYTES));
+    assert.ok(!inFront().includes(APP));
+    await until(() => !staysActive(), "the service is gone");
+  },
+  "remembers a connection and its password": async () => {
+    await device.close();
+    shell(`am force-stop ${APP}`);
+    await connect();
+    await page.getByRole("link", { name: /Test Server/ }).click();
+    await row("slow.bin").waitFor();
+    await goToStart();
+    await page.getByRole("link", { name: /Phone Storage/ }).click();
+    await open("Documents");
+    await open("Fileso Test");
+    await open("Made Here");
+  },
   "works without a network": async () => {
     shell("cmd connectivity airplane-mode enable");
     await page.reload();
@@ -204,7 +286,7 @@ try {
     await page.screenshot({ path: path.join(SCREENSHOTS, `${name}.png`) }).catch(() => {});
     process.stdout.write(`ok   ${name}\n`);
   }
-  shell(`rm -rf '${FOLDER}'`);
+  shell(`rm -rf '${FOLDER}' ${DOWNLOADED}`);
 } catch (error) {
   process.stdout.write(`FAIL ${current}\n`);
   const connected = await page
@@ -218,4 +300,6 @@ try {
   throw error;
 } finally {
   await device.close();
+  server.closeAllConnections();
+  server.close();
 }

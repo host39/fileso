@@ -1,4 +1,10 @@
 <resources>
     <string name="app_name">"Fileso"</string>
     <string name="main_activity_title">"Fileso"</string>
+    <string name="background_channel">Transfers and Sharing</string>
+    <string name="background_sharing">Your devices can open the shared folders</string>
+    <plurals name="background_transfers">
+        <item quantity="one">Copying %d Item</item>
+        <item quantity="other">Copying %d Items</item>
+    </plurals>
 </resources>

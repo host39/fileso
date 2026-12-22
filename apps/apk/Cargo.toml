@@ -18,13 +18,14 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2.7.6", features = [] }
 
 [dependencies]
+async-trait = "0.1.89"
 fileso-core = { path = "../../packages/core" }
 fileso-logger = { path = "../../packages/logger" }
 fileso-phone = { path = "../../packages/phone" }
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.157"
 tauri = { version = "2.12.7", features = [] }
-tokio = { version = "1.48", features = ["sync"] }
+tokio = { version = "1.48", features = ["macros", "rt", "sync", "time"] }
 tracing = "0.1"
 
 # As in the root workspace, except `unsafe_code`: Tauri's entry point makes JNI functions here.

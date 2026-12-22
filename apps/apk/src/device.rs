@@ -2,12 +2,16 @@
 
 use std::path::PathBuf;
 
+use async_trait::async_trait;
+use fileso_core::{DomainError, DomainResult};
+use fileso_phone::{Activity, Vault};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use tauri::plugin::{Builder, PluginHandle, TauriPlugin};
 use tauri::{Manager, Wry};
 
+#[derive(Clone)]
 pub struct Device(PluginHandle<Wry>);
 
 #[derive(Deserialize)]
@@ -24,6 +28,23 @@ pub struct Volume {
     pub name: String,
     pub path: PathBuf,
     pub primary: bool,
+}
+
+#[derive(Deserialize)]
+struct Text {
+    text: String,
+}
+
+/// The key is in the key store of Android and cannot leave it.
+#[async_trait]
+impl Vault for Device {
+    async fn seal(&self, secret: &str) -> DomainResult<String> {
+        self.crypt("seal", secret).await
+    }
+
+    async fn open(&self, sealed: &str) -> DomainResult<String> {
+        self.crypt("open", sealed).await
+    }
 }
 
 pub fn plugin() -> TauriPlugin<Wry> {
@@ -53,9 +74,40 @@ impl Device {
         self.act("shareFiles", json!({ "paths": paths })).await
     }
 
+    /// Whatever the person decides, servers on the internet can be reached.
+    pub async fn allow_network(&self) -> Result<(), String> {
+        self.act("allowNetwork", json!({})).await
+    }
+
+    pub async fn leave(&self) -> Result<(), String> {
+        self.act("leave", json!({})).await
+    }
+
+    /// Asks Android not to stop the app in the background, and says why in a notification.
+    pub async fn keep_active(&self, activity: &Activity) -> Result<(), String> {
+        let args = json!({
+            "transfers": activity.active,
+            "name": activity.name,
+            "percent": activity.percent,
+        });
+        self.act("keepActive", args).await
+    }
+
+    pub async fn rest(&self) -> Result<(), String> {
+        self.act("rest", json!({})).await
+    }
+
     /// Android answers with an empty object.
     async fn act(&self, command: &str, args: Value) -> Result<(), String> {
         self.call::<Value>(command, args).await.map(drop)
+    }
+
+    async fn crypt(&self, command: &str, text: &str) -> DomainResult<String> {
+        let answer: Text = self
+            .call(command, json!({ "text": text }))
+            .await
+            .map_err(|error| DomainError::internal("app.device.vault.failed", error))?;
+        Ok(answer.text)
     }
 
     async fn call<T: DeserializeOwned>(&self, command: &str, args: Value) -> Result<T, String> {
