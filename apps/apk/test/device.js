@@ -99,6 +99,16 @@ async function connect() {
   assert.fail("Could not attach to the app.");
 }
 
+/** An app that is still opening can miss the button, or ask something first. */
+async function returnToApp() {
+  for (let left = 5; left > 0; left -= 1) {
+    pressBack();
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    if (inFront().includes(`${APP}/.MainActivity`)) return;
+  }
+  assert.fail("Never happened: back in the app");
+}
+
 const button = (name) => page.getByRole("button", { name, exact: true });
 const row = (name) => page.getByRole("listitem").filter({ hasText: name });
 const open = (name) => row(name).getByRole("button").click();
@@ -196,8 +206,7 @@ const steps = {
   "opens a file with another app": async () => {
     await button("Open With").click();
     await until(() => !inFront().includes("MainActivity"), "the list of apps");
-    pressBack();
-    await until(() => inFront().includes("MainActivity"), "back in the app");
+    await returnToApp();
     pressBack();
     await row("note.txt").waitFor();
   },
