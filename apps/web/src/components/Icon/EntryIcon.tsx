@@ -3,10 +3,10 @@ import { Icon, type IconName } from "@web/components/Icon/Icon";
 import { type Family, kindOf } from "@web/files/kinds";
 import type { FC } from "react";
 
-const LOOKS: Record<Family, [IconName, string]> = {
+export const LOOKS: Record<Family, [IconName, string]> = {
   folder: ["folder", "text-folder"],
   video: ["video", "text-video"],
-  audio: ["music", "text-video"],
+  audio: ["music", "text-music"],
   image: ["image", "text-image"],
   document: ["document", "text-ink-soft"],
   archive: ["archive", "text-folder"],

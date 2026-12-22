@@ -5,18 +5,9 @@
 // `from` is a crate name; `to` lists crates it must not depend on directly (normal or build
 // dependencies; dev-dependencies are only compiled for tests and are not checked).
 
-/** @type {{ forbidden: { name: string, severity: "error" | "warn", comment: string, from: string, to: string[], optional?: boolean }[] }} */
+/** @type {{ forbidden: { name: string, severity: "error" | "warn", comment: string, from: string, to: string[] }[] }} */
 export default {
   forbidden: [
-    {
-      name: "native-no-apps",
-      severity: "error",
-      comment:
-        "packages/native is shared by the Tauri apps: it must not depend on an app (apps/dap, apps/apk, apps/ios, apps/api)",
-      from: "fileso-native",
-      to: ["fileso-dap", "fileso-apk", "fileso-ios", "fileso-api"],
-      optional: true,
-    },
     {
       name: "core-no-infrastructure",
       severity: "error",
@@ -62,6 +53,13 @@ export default {
       comment: "packages/routes also runs on devices, which have no database and no accounts",
       from: "fileso-routes",
       to: ["fileso-api", "fileso-database", "fileso-storage", "rsauth", "sqlx"],
+    },
+    {
+      name: "phone-no-accounts",
+      severity: "error",
+      comment: "packages/phone runs inside the app, which has no database and no accounts",
+      from: "fileso-phone",
+      to: ["fileso-api", "fileso-database", "rsauth", "sqlx"],
     },
     {
       name: "tunnel-no-accounts",

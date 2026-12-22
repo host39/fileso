@@ -8,7 +8,7 @@ import {
   type ShareDto,
   shareSchema,
 } from "@fileso/contracts";
-import { fetchJson, type RequestOptions, send } from "@web/api/client";
+import { addressOf, fetchJson, type RequestOptions, send } from "@web/api/client";
 import type { Place } from "@web/files/place";
 
 const PAGE = 1000;
@@ -50,9 +50,16 @@ export async function createFolder(place: Place): Promise<EntryDto> {
   return (await fetchJson(url, entry, { method: "POST", body: { path: place.path } })).data;
 }
 
-/** Deletes a file, or a folder with everything in it. */
-export async function deleteEntry(place: Place): Promise<void> {
-  await send(`${address(place, "entry")}&recursive=true`, { method: "DELETE" });
+/** Deletes a file, or a folder with everything in it unless only an empty one may go. */
+export async function deleteEntry(place: Place, recursive = true): Promise<void> {
+  await send(`${address(place, "entry")}&recursive=${recursive}`, { method: "DELETE" });
+}
+
+/** Moves or renames within one device. */
+export async function moveEntry(source: Place, target: Place, overwrite: boolean): Promise<void> {
+  const place = ({ share, path }: Place) => ({ share, path });
+  const body = { source: place(source), target: place(target), overwrite };
+  await send(`${filesOf(source.device)}/entries/move`, { method: "POST", body });
 }
 
 /** Copies within one device. Returns how many links and special files were left out. */
@@ -75,6 +82,11 @@ export async function copyEntry(
 export async function fetchLink(file: Place): Promise<string> {
   const options: RequestOptions = { method: "POST", body: file };
   return (await fetchJson("/downloads", link, options)).data.url;
+}
+
+/** Opens the file on a phone, where the address itself proves who asks. */
+export function directLink(file: Place): string {
+  return addressOf(address(file, "content"));
 }
 
 /** Bytes `start` to `end` of the version of a file that has `revision`. */

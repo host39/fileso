@@ -6,8 +6,10 @@ import Button from "@web/components/Button/Button";
 import { PageTitle } from "@web/components/Layout/PageTitle";
 import { useShell } from "@web/components/Shell/context";
 import { AccessTokens } from "@web/routes/settings/AccessTokens";
-import { ACCENTS, changeSettings, type Settings, useSettings } from "@web/state/settings";
-import type { FC, ReactNode } from "react";
+import { AppearanceSettings } from "@web/routes/settings/Appearance";
+import { Group, Line, Options, Switch } from "@web/routes/settings/fields";
+import { changeSettings, useSettings } from "@web/state/settings";
+import type { FC } from "react";
 
 const SettingsPage: FC = () => {
   const { user } = useShell();
@@ -26,36 +28,7 @@ const SettingsPage: FC = () => {
       </header>
       <div className="flex w-full max-w-[860px] flex-col gap-4 p-4 sm:p-6">
         <Group title="Appearance">
-          <Line title="Theme">
-            <Options
-              name="theme"
-              options={{ light: "Light", dark: "Dark", system: "Match System" }}
-            />
-          </Line>
-          <Line title="Accent Color" hint="Used for buttons, selection and progress bars.">
-            <div className="flex items-center gap-2.5">
-              {ACCENTS.map(({ name, color }) => (
-                <button
-                  key={color}
-                  type="button"
-                  aria-label={name}
-                  title={name}
-                  aria-pressed={settings.accent === color}
-                  className="size-[26px] rounded-full outline-offset-2 aria-pressed:outline-2 aria-pressed:outline-accent"
-                  style={{ backgroundColor: color }}
-                  onClick={() => changeSettings({ accent: color })}
-                />
-              ))}
-              <input
-                type="color"
-                aria-label="Custom color"
-                title="Custom color"
-                className="h-8 w-12 rounded-md border border-line-strong bg-panel p-1"
-                value={settings.accent}
-                onChange={(event) => changeSettings({ accent: event.target.value })}
-              />
-            </div>
-          </Line>
+          <AppearanceSettings />
           <Line title="Density">
             <Options name="density" options={{ compact: "Compact", comfortable: "Comfortable" }} />
           </Line>
@@ -119,67 +92,6 @@ const SettingsPage: FC = () => {
         </Group>
       </div>
     </>
-  );
-};
-
-const Group: FC<{ title: string; children: ReactNode }> = ({ title, children }) => (
-  <section aria-label={title} className="card divide-y divide-line">
-    <h2 className="px-4 py-2.5 text-[15px] font-semibold">{title}</h2>
-    {children}
-  </section>
-);
-
-type LineProps = { title: string; hint?: string; children: ReactNode };
-
-const Line: FC<LineProps> = ({ title, hint, children }) => (
-  <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-    <div>
-      <p className="font-medium">{title}</p>
-      {hint && <p className="hint mt-0.5">{hint}</p>}
-    </div>
-    {children}
-  </div>
-);
-
-type OptionsProps = {
-  name: "theme" | "density" | "openOnStart";
-  options: Record<string, string>;
-};
-
-const Options: FC<OptionsProps> = ({ name, options }) => {
-  const chosen = useSettings()[name];
-  return (
-    <div className="inline-flex divide-x divide-line-strong overflow-hidden rounded-md border border-line-strong">
-      {Object.entries(options).map(([value, label]) => (
-        <button
-          key={value}
-          type="button"
-          aria-pressed={chosen === value}
-          className="h-[30px] bg-panel px-3 font-medium hover:bg-panel-hover aria-pressed:bg-accent-soft aria-pressed:text-accent-ink"
-          onClick={() => changeSettings({ [name]: value } as Partial<Settings>)}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
-  );
-};
-
-type SwitchProps = { name: "autoResume" | "askBeforeReplacing"; label: string };
-
-const Switch: FC<SwitchProps> = ({ name, label }) => {
-  const isOn = useSettings()[name];
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={isOn}
-      aria-label={label}
-      className={`flex h-[22px] w-[38px] items-center rounded-full p-0.5 transition ${isOn ? "justify-end bg-accent" : "bg-line-strong"}`}
-      onClick={() => changeSettings({ [name]: !isOn })}
-    >
-      <span className="size-[18px] rounded-full bg-white" />
-    </button>
   );
 };
 

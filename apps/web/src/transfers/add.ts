@@ -44,20 +44,34 @@ function isBeside(item: Item, folder: Place): boolean {
   return home !== null && isSame(home, folder);
 }
 
+export type Assigned<T extends Item> = { item: T; target: Place; replaces: boolean };
+
+/** Where each item goes. Skipped ones are left out. */
+export function assign<T extends Item>(
+  folder: Place,
+  items: readonly T[],
+  present: readonly EntryDto[],
+  choice: Choice
+): Assigned<T>[] {
+  const taken = new Set(present.map((entry) => entry.name));
+  const clashing = new Set<Item>(conflicts(items, folder, present));
+  return items.flatMap((item) => {
+    if (clashing.has(item) && choice === "skip") return [];
+    const replaces = clashing.has(item) && choice === "replace";
+    const name = replaces ? item.name : freeName(item.name, taken);
+    taken.add(name);
+    return [{ item, target: child(folder, name), replaces }];
+  });
+}
+
 export async function putInto(
   folder: Place,
   items: readonly Item[],
   present: readonly EntryDto[],
   choice: Choice
 ): Promise<void> {
-  const taken = new Set(present.map((entry) => entry.name));
-  const clashing = new Set(conflicts(items, folder, present));
-  for (const item of items) {
-    if (clashing.has(item) && choice === "skip") continue;
-    const replaces = clashing.has(item) && choice === "replace";
-    const name = replaces ? item.name : freeName(item.name, taken);
-    taken.add(name);
-    await put(child(folder, name), item, replaces);
+  for (const { item, target, replaces } of assign(folder, items, present, choice)) {
+    await put(target, item, replaces);
   }
 }
 

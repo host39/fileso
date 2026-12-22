@@ -120,18 +120,20 @@ fn rename_new(source: (&Dir, &str), target: (&Dir, &str)) -> io::Result<()> {
         RenameFlags::NOREPLACE,
     ) {
         // Some network and older disk formats lack the flag. A hard link also never replaces, but
-        // only files can have one: a folder is checked first, and a rename onto a folder with
-        // content fails anyway.
+        // only files can have one, and the shared storage of Android has none at all. Then a check
+        // just before the rename has to do.
         Err(Errno::INVAL | Errno::NOSYS | Errno::NOTSUP) => {
-            if source.0.symlink_metadata(source.1)?.is_dir() {
-                if target.0.symlink_metadata(target.1).is_ok() {
-                    return Err(Errno::EXIST.into());
+            if !source.0.symlink_metadata(source.1)?.is_dir() {
+                match linkat(source.0, source.1, target.0, target.1, AtFlags::empty()) {
+                    Ok(()) => return Ok(unlinkat(source.0, source.1, AtFlags::empty())?),
+                    Err(Errno::EXIST) => return Err(Errno::EXIST.into()),
+                    Err(_) => {}
                 }
-                return source.0.rename(source.1, target.0, target.1);
             }
-            linkat(source.0, source.1, target.0, target.1, AtFlags::empty())?;
-            unlinkat(source.0, source.1, AtFlags::empty())?;
-            Ok(())
+            if target.0.symlink_metadata(target.1).is_ok() {
+                return Err(Errno::EXIST.into());
+            }
+            source.0.rename(source.1, target.0, target.1)
         }
         result => Ok(result?),
     }

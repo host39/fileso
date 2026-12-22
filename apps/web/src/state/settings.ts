@@ -24,6 +24,7 @@ const settingsSchema = z.object({
   autoResume: z.boolean().catch(true),
   uploadsAtOnce: z.number().int().min(1).max(4).catch(2),
   askBeforeReplacing: z.boolean().catch(true),
+  showHidden: z.boolean().catch(false),
 });
 
 export type Settings = z.infer<typeof settingsSchema>;

@@ -12,5 +12,5 @@
 **/*.env
 **/*.key
 **/*.pem
-packages/native
+apps/apk
 docs

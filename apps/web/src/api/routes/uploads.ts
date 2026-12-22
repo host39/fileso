@@ -1,7 +1,7 @@
 // Resumable uploads with the tus 1.0 protocol. See `docs/transfers.md`.
 
 import { listResponseSchema, type UploadDto, uploadSchema } from "@fileso/contracts";
-import { failure, fetchJson, requestHeaders, send } from "@web/api/client";
+import { addressOf, failure, fetchJson, requestHeaders, send } from "@web/api/client";
 import { filesOf } from "@web/api/routes/files";
 import type { Place } from "@web/files/place";
 
@@ -72,7 +72,7 @@ export function sendPart(
       stalled = window.setTimeout(abort, STALL_MS);
     };
     const broken = () => reject(signal.aborted ? signal.reason : new TypeError("Connection lost"));
-    request.open("PATCH", `/api${path}`);
+    request.open("PATCH", addressOf(path));
     const headers = {
       ...requestHeaders(),
       ...TUS,

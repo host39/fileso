@@ -28,6 +28,8 @@
   --folder: #a8650a;
   --video: #6d3fc0;
   --image: #17699e;
+  --music: #b0306f;
+  --app: #3d7a1c;
   --row: 32px;
 }
 
@@ -55,6 +57,8 @@
   --folder: #dba04a;
   --video: #b294f0;
   --image: #74b6e2;
+  --music: #ec8fbd;
+  --app: #9ccc7a;
 }
 
 :root[data-density="comfortable"] {
@@ -87,11 +91,18 @@
   --color-folder: var(--folder);
   --color-video: var(--video);
   --color-image: var(--image);
+  --color-music: var(--music);
+  --color-app: var(--app);
 }
 
 @layer base {
   body {
     @apply m-0 bg-page font-sans text-[13px] text-ink;
+  }
+
+  /* Fingers need more room than a mouse. */
+  :root[data-app="phone"] body {
+    @apply text-sm select-none;
   }
 
   button,
@@ -190,5 +201,26 @@
 
   .key {
     @apply rounded border border-b-2 border-line-strong bg-panel px-1.5 py-px font-mono text-[11px] font-medium text-ink;
+  }
+
+  .tile {
+    @apply flex flex-none items-center justify-center rounded-lg;
+    background: color-mix(in srgb, currentcolor 14%, transparent);
+  }
+
+  .list-row {
+    @apply flex min-h-13 items-center border-b border-line;
+  }
+
+  .list-heading {
+    @apply px-4 pt-3 pb-1.5 text-xs font-semibold tracking-wider text-ink-soft uppercase;
+  }
+
+  .round-check {
+    @apply size-5.5 appearance-none rounded-full border-2 border-line-strong;
+
+    &:checked {
+      @apply border-7 border-accent;
+    }
   }
 }

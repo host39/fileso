@@ -10,6 +10,7 @@ use utoipa_axum::routes;
 
 use crate::FilesState;
 pub use crate::files::content::{incoming, percent_encode, revision, send_file, text};
+pub use crate::files::serializer::entry_dto;
 
 /// Routes that answer within the request deadline.
 pub fn router() -> OpenApiRouter<FilesState> {

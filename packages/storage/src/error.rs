@@ -19,7 +19,7 @@ pub fn disk_error(error: io::Error, place: &Place) -> DomainError {
         ErrorKind::PermissionDenied | ErrorKind::ReadOnlyFilesystem => {
             tracing::warn!(share = %place.share, error = %error, "storage.access.denied");
             DomainError::forbidden(format!(
-                "The server is not allowed to do this with '{}'.",
+                "The disk does not allow this with '{}'.",
                 place.path
             ))
         }

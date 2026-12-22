@@ -1,8 +1,8 @@
 [workspace]
 resolver = "3"
 members = ["apps/api", "apps/device", "packages/*"]
-# The Tauri apps and `packages/native` are their own workspace (`packages/native/README.md`).
-exclude = ["apps/apk", "apps/dap", "apps/ios", "packages/native"]
+# The Android app has its own workspace and lock file (`apps/apk/README.md`).
+exclude = ["apps/apk"]
 
 [workspace.package]
 version = "0.0.0"
@@ -18,6 +18,7 @@ fileso-core = { path = "packages/core" }
 fileso-database = { path = "packages/database" }
 fileso-logger = { path = "packages/logger" }
 fileso-middleware = { path = "packages/middleware" }
+fileso-phone = { path = "packages/phone" }
 fileso-routes = { path = "packages/routes" }
 fileso-storage = { path = "packages/storage" }
 fileso-tunnel = { path = "packages/tunnel" }

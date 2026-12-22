@@ -1,5 +1,5 @@
 # Dependency policy for `cargo deny` (`make audit`, the Security workflow). Both Cargo workspaces
-# use it: the root one and `packages/native`.
+# use it: the root one and `apps/apk`.
 
 [advisories]
 # Vulnerabilities and unsound crates always fail. An unmaintained crate fails only as a direct

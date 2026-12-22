@@ -4,6 +4,8 @@ import { followOtherTabs } from "@web/auth/token";
 import { ErrorBoundary } from "@web/components/Error/ErrorBoundary";
 import { Notices } from "@web/components/Notices";
 import { parent } from "@web/files/place";
+import { isApp } from "@web/phone/bridge";
+import { PhoneApp } from "@web/phone/PhoneApp";
 import { AppRouter } from "@web/routes";
 import { applyAppearance } from "@web/state/settings";
 import { guardClosing, onArrival } from "@web/transfers/queue";
@@ -12,6 +14,7 @@ import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 
 applyAppearance();
+if (isApp) document.documentElement.dataset.app = "phone";
 followOtherTabs();
 guardClosing();
 onArrival((target) => {
@@ -26,7 +29,7 @@ if (container) {
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
           <ErrorBoundary>
-            <AppRouter />
+            {isApp ? <PhoneApp /> : <AppRouter />}
             <Notices />
           </ErrorBoundary>
         </BrowserRouter>

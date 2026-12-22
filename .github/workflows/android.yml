@@ -1,0 +1,178 @@
+name: Android
+
+# Also on main, so that pull requests start with its caches.
+on:
+  pull_request:
+    paths: &paths
+      - apps/apk/**
+      - apps/web/**
+      - packages/contracts/**
+      - packages/core/**
+      - packages/logger/**
+      - packages/middleware/**
+      - packages/phone/**
+      - packages/routes/**
+      - packages/storage/**
+      - pnpm-lock.yaml
+      - .github/workflows/android.yml
+  push:
+    branches: ["main"]
+    paths: *paths
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_TARGET_DIR: ${{ github.workspace }}/target/tauri
+
+jobs:
+  apk:
+    name: APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          # Maven Central turns down runners that download everything each time.
+          cache: gradle
+          cache-dependency-path: apps/apk/gen/android/**/*.gradle.kts
+
+      - name: Setup Rust
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update \
+            --component clippy,rustfmt --target aarch64-linux-android
+          rustup default stable
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: apps/apk -> ../../target/tauri
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the APK
+        run: |
+          export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          pnpm --filter @fileso/apk run build
+          apk=$(find apps/apk/gen/android/app/build/outputs/apk -name '*release.apk')
+          mv "$apk" fileso-android-arm64.apk
+          ls -l fileso-android-arm64.apk
+
+      - name: Check the Rust code
+        working-directory: apps/apk
+        run: |
+          cargo fmt --check
+          cargo clippy --locked --target aarch64-linux-android -- -D warnings
+
+      - name: Keep the APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fileso-android
+          path: fileso-android-arm64.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  emulator:
+    name: Use the app in an emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ANDROID_AVD_HOME: /home/runner/avd
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          # Maven Central turns down runners that download everything each time.
+          cache: gradle
+          cache-dependency-path: apps/apk/gen/android/**/*.gradle.kts
+
+      - name: Setup Rust
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update \
+            --target x86_64-linux-android
+          rustup default stable
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: apps/apk -> ../../target/tauri
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the app and prepare an emulator
+        run: |
+          export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          image='system-images;android-35;google_apis;x86_64'
+          tools=$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 2 -name bin | sort -V | tail -1)
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          (yes || true) | "$tools/sdkmanager" emulator platform-tools "$image" > /dev/null &
+          pnpm --filter @fileso/apk exec tauri android build --debug --apk --target x86_64
+          wait %1
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | "$tools/avdmanager" create avd --force --name test --package "$image" --sdcard 512M
+
+      - name: Use the app
+        run: |
+          log="$RUNNER_TEMP/emulator.log"
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          "$ANDROID_HOME/emulator/emulator" -avd test -no-window -no-audio -no-snapshot \
+            -no-boot-anim -gpu swiftshader_indirect > "$log" 2>&1 &
+          trap 'kill $! || true' EXIT
+          timeout 300 adb wait-for-device shell \
+            'until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 1; done' || { cat "$log"; exit 1; }
+          apk=$(find apps/apk/gen/android/app/build/outputs/apk -name '*debug.apk')
+          if ! timeout 480 pnpm --filter @fileso/apk test:device "$PWD/$apk"; then
+            adb logcat -d | grep -E 'RustStdoutStderr|Tauri|AndroidRuntime' | grep -v s_gl | tail -60
+            exit 1
+          fi
+
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screenshots
+          path: apps/apk/test/screenshots
+          if-no-files-found: ignore
+          retention-days: 7
