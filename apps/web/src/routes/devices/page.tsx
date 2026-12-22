@@ -8,6 +8,7 @@ import Button from "@web/components/Button/Button";
 import { ConfirmDialog } from "@web/components/Dialog/ConfirmDialog";
 import { Icon } from "@web/components/Icon/Icon";
 import { PageTitle } from "@web/components/Layout/PageTitle";
+import { OnlinePill } from "@web/components/OnlinePill";
 import { useShell } from "@web/components/Shell/context";
 import { formatMoment } from "@web/files/format";
 import { folderUrl } from "@web/files/place";
@@ -81,17 +82,10 @@ const DeviceRow: FC<{ device: DeviceDto; isChosen: boolean }> = ({ device, isCho
       </Link>
     </td>
     <td className="cell">
-      <StatusPill isOnline={device.online} />
+      <OnlinePill isOnline={device.online} />
     </td>
     <td className="cell hint hidden sm:table-cell">{lastSeen(device)}</td>
   </tr>
-);
-
-const StatusPill: FC<{ isOnline: boolean }> = ({ isOnline }) => (
-  <span className={`pill ${isOnline ? "bg-accent-soft text-accent-ink" : "hint bg-panel-hover"}`}>
-    {isOnline && <span className="size-1.5 rounded-full bg-accent" />}
-    {isOnline ? "Online" : "Offline"}
-  </span>
 );
 
 function lastSeen({ online, seenAt }: DeviceDto): string {

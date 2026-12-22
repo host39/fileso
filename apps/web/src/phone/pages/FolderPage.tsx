@@ -1,14 +1,22 @@
-import type { EntryDto } from "@fileso/contracts";
+import type { ConnectionDto, EntryDto } from "@fileso/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { describe } from "@web/api/client";
 import { folderQuery } from "@web/api/queries";
+import { Icon } from "@web/components/Icon/Icon";
 import { count } from "@web/files/format";
 import { child, folderUrl, nameOf, type Place, parent } from "@web/files/place";
 import { arrange, PLAIN_VIEW, type Sort, type View } from "@web/files/view";
+import { ConnectionMenu } from "@web/phone/components/ConnectionMenu";
 import { type Action, Sheet } from "@web/phone/components/Sheet";
 import { BarButton, TopBar } from "@web/phone/components/TopBar";
+import {
+  KIND_NAMES,
+  type Names,
+  useConnections,
+  useNames,
+  useReadOnly,
+} from "@web/phone/connections";
 import { Entries } from "@web/phone/entries/Entries";
-import { useStorageName } from "@web/phone/library";
 import paths from "@web/phone/paths";
 import { NewFolderDialog } from "@web/routes/files/NewFolderDialog";
 import { changeSettings, useSettings } from "@web/state/settings";
@@ -25,15 +33,19 @@ const SORTS: Record<Sort, string> = {
 };
 
 export const FolderPage: FC = () => {
-  const { share = "", "*": path = "" } = useParams();
-  const place = { device: null, share, path };
+  const { device = null, share = "", "*": path = "" } = useParams();
+  const place = { device, share, path };
   return <Folder key={folderUrl(place)} place={place} />;
 };
 
 const Folder: FC<{ place: Place }> = ({ place }) => {
   const navigate = useNavigate();
   const { showHidden } = useSettings();
-  const storage = useStorageName()(place.share);
+  const names = useNames();
+  const storage = names.share(place);
+  const isReadOnly = useReadOnly(place);
+  const { data: connections } = useConnections();
+  const connection = connections?.find(({ id }) => id === place.device);
   const { data: entries = NOTHING, error, isPending } = useQuery(folderQuery(place));
   const [view, setView] = useState<View>(PLAIN_VIEW);
   const [open, setOpen] = useState<"menu" | "sort" | "new folder" | null>(null);
@@ -42,12 +54,18 @@ const Folder: FC<{ place: Place }> = ({ place }) => {
     const visible = entries.filter((entry) => showHidden || !entry.name.startsWith("."));
     return arrange(visible, view, Date.now()).map((entry) => ({
       entry,
-      place: { device: null, share: place.share, path: entry.path },
+      place: { ...place, path: entry.path },
     }));
-  }, [entries, showHidden, view, place.share]);
+  }, [entries, showHidden, view, place]);
 
   const menu: Action[] = [
-    { icon: "newFolder", title: "New Folder", run: () => setOpen("new folder") },
+    {
+      icon: "newFolder",
+      title: "New Folder",
+      isDisabled: isReadOnly,
+      hint: isReadOnly ? "This share is read only" : undefined,
+      run: () => setOpen("new folder"),
+    },
     {
       icon: "details",
       title: showHidden ? "Leave Out Hidden Files" : "Show Hidden Files",
@@ -71,26 +89,43 @@ const Folder: FC<{ place: Place }> = ({ place }) => {
   return (
     <Entries
       folder={place}
+      isReadOnly={isReadOnly}
       found={found}
       present={entries}
       emptyText={
         error ? describe(error) : isPending ? "Opening the folder." : "This folder is empty."
       }
       bar={
-        <TopBar title={place.path ? nameOf(place) : storage}>
-          <BarButton icon="search" label="Search" onClick={() => navigate(paths.search)} />
+        <TopBar
+          title={place.path ? nameOf(place) : storage}
+          subtitle={subtitleOf(place, names, connection)}
+        >
+          {place.device === null && (
+            <BarButton icon="search" label="Search" onClick={() => navigate(paths.search)} />
+          )}
           <BarButton icon="more" label="More Options" onClick={() => setOpen("menu")} />
         </TopBar>
       }
     >
       <Crumbs place={place} storage={storage} />
+      {isReadOnly && (
+        <p className="flex flex-none items-center gap-2 border-b border-line bg-warn-soft px-4 py-2 text-[13px] text-warn">
+          <Icon name="lock" size={14} />
+          Read only. You can open, download and copy.
+        </p>
+      )}
       <div className="hint flex h-10 flex-none items-center justify-between px-4">
         <span>{count(found.length, "item")}</span>
         <button type="button" className="h-10 font-medium text-ink" onClick={() => setOpen("sort")}>
           Sort: {SORTS[view.sort]}
         </button>
       </div>
-      {open === "menu" && <Sheet label="More Options" actions={menu} onClose={close} />}
+      {open === "menu" && connection && (
+        <ConnectionMenu connection={connection} actions={menu} onClose={close} />
+      )}
+      {open === "menu" && !connection && (
+        <Sheet label="More Options" actions={menu} onClose={close} />
+      )}
       {open === "sort" && <Sheet label="Sort" actions={sorts} onClose={close} />}
       {open === "new folder" && (
         <NewFolderDialog
@@ -102,6 +137,15 @@ const Folder: FC<{ place: Place }> = ({ place }) => {
     </Entries>
   );
 };
+
+/** Where a folder of another device is. */
+function subtitleOf(place: Place, names: Names, connection?: ConnectionDto): string | undefined {
+  if (place.device === null) return undefined;
+  const above = parent(place);
+  if (above) return names.route(above);
+  if (connection?.kind === "fileso" || !connection) return names.device(place.device);
+  return `${KIND_NAMES[connection.kind]} · ${connection.address}`;
+}
 
 /** Goes to any folder above this one. */
 const Crumbs: FC<{ place: Place; storage: string }> = ({ place, storage }) => {

@@ -46,18 +46,31 @@ export const Options: FC<OptionsProps> = ({ name, options }) => {
 
 type SwitchProps = { name: "autoResume" | "askBeforeReplacing" | "showHidden"; label: string };
 
-export const Switch: FC<SwitchProps> = ({ name, label }) => {
-  const isOn = useSettings()[name];
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={isOn}
-      aria-label={label}
-      className={`flex h-[22px] w-[38px] items-center rounded-full p-0.5 transition ${isOn ? "justify-end bg-accent" : "bg-line-strong"}`}
-      onClick={() => changeSettings({ [name]: !isOn })}
-    >
-      <span className="size-[18px] rounded-full bg-white" />
-    </button>
-  );
+export const Switch: FC<SwitchProps> = ({ name, label }) => (
+  <Toggle
+    isOn={useSettings()[name]}
+    label={label}
+    onChange={(isOn) => changeSettings({ [name]: isOn })}
+  />
+);
+
+type ToggleProps = {
+  isOn: boolean;
+  label: string;
+  onChange: (isOn: boolean) => void;
+  isDisabled?: boolean;
 };
+
+export const Toggle: FC<ToggleProps> = ({ isOn, label, onChange, isDisabled }) => (
+  <button
+    type="button"
+    role="switch"
+    aria-checked={isOn}
+    aria-label={label}
+    disabled={isDisabled}
+    className={`flex h-[22px] w-[38px] flex-none items-center rounded-full p-0.5 transition disabled:opacity-50 ${isOn ? "justify-end bg-accent" : "bg-line-strong"}`}
+    onClick={() => onChange(!isOn)}
+  >
+    <span className="size-[18px] rounded-full bg-white" />
+  </button>
+);

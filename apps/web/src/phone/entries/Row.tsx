@@ -1,4 +1,5 @@
 import { LOOKS } from "@web/components/Icon/EntryIcon";
+import { Icon } from "@web/components/Icon/Icon";
 import { formatMoment, formatSize } from "@web/files/format";
 import { kindOf } from "@web/files/kinds";
 import { Tile } from "@web/phone/components/Tile";
@@ -12,11 +13,13 @@ type RowProps = {
   isPicked: boolean;
   onOpen: () => void;
   onPick: () => void;
+  /** Takes the place of the box to select it. A long press still does. */
+  onDownload?: () => void;
 };
 
 const LONG_PRESS_MS = 450;
 
-export const Row: FC<RowProps> = ({ found, origin, isPicked, onOpen, onPick }) => {
+export const Row: FC<RowProps> = ({ found, origin, isPicked, onOpen, onPick, onDownload }) => {
   const { entry } = found;
   const [icon, color] = LOOKS[kindOf(entry).family];
   const press = usePress(onOpen, onPick);
@@ -38,15 +41,26 @@ export const Row: FC<RowProps> = ({ found, origin, isPicked, onOpen, onPick }) =
           <span className="hint block truncate text-xs">{facts.filter(Boolean).join(" · ")}</span>
         </span>
       </button>
-      <label className="flex w-14 flex-none items-center justify-center self-stretch">
-        <input
-          type="checkbox"
-          className="round-check"
-          aria-label={`Select ${entry.name}`}
-          checked={isPicked}
-          onChange={onPick}
-        />
-      </label>
+      {onDownload ? (
+        <button
+          type="button"
+          aria-label={`Download ${entry.name}`}
+          className="hint flex w-14 flex-none items-center justify-center self-stretch active:bg-panel-hover"
+          onClick={onDownload}
+        >
+          <Icon name="download" size={18} />
+        </button>
+      ) : (
+        <label className="flex w-14 flex-none items-center justify-center self-stretch">
+          <input
+            type="checkbox"
+            className="round-check"
+            aria-label={`Select ${entry.name}`}
+            checked={isPicked}
+            onChange={onPick}
+          />
+        </label>
+      )}
     </li>
   );
 };
