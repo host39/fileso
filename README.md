@@ -2,7 +2,7 @@
 
 Fileso makes local and home-lab files easy to reach, without losing large transfers halfway through. A self-hosted server exposes the folders you choose, read-only or read-write, and nothing else.
 
-It is started from [Rust Initialization](https://github.com/atb00ker/template-rust-init), and the first feature work is tracked in the [open issues](https://github.com/host39/fileso/issues). Today it has the file server, the web file manager and the program that offers folders of a Linux computer. The Android app comes next.
+It is started from [Rust Initialization](https://github.com/atb00ker/template-rust-init), and the first feature work is tracked in the [open issues](https://github.com/host39/fileso/issues). Today it has the file server, the web file manager, the program that offers folders of a Linux computer, and the [Android app](./apps/apk/README.md).
 
 ---
 
@@ -79,7 +79,8 @@ See [local checks](CLAUDE.md#local-checks) for Postgres and Bruno integration te
 | `packages/core` | `fileso-core` | Domain entities, services, ports, shared errors and types. `FileService` decides who may read and change what |
 | `packages/storage` | `fileso-storage` | Files on the server's disk, confined to the shares |
 | `packages/routes` | `fileso-routes` | HTTP routes for files (JSON, tus, WebDAV), served by the API and by devices |
-| `packages/phone` | `fileso-phone` | Serves the files of the phone to the page of the Android app |
+| `packages/phone` | `fileso-phone` | Runs in the Android app: serves the files of the phone and of its connections to the page, copies in the background, shares folders ([ADR-014](./docs/adr/014-android-connections.md)) |
+| `packages/remote` | `fileso-remote` | Files on SMB, SFTP, FTP and WebDAV servers |
 | `packages/tunnel` | `fileso-tunnel` | The connection between a device and the server, both ends |
 | `packages/database` | `fileso-database` | Postgres pool, env, migrations, seed, sqlx repositories |
 | `packages/middleware` | `fileso-middleware` | CORS, the rsauth adapter ([ADR-005](./docs/adr/005-authentication-with-rsauth.md)), error handler, request id, request logger |

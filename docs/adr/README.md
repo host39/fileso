@@ -23,3 +23,4 @@ To add a new ADR:
 - [011 - Devices](./011-devices.md)
 - [012 - Web File Manager](./012-web-file-manager.md)
 - [013 - Android App](./013-android-app.md)
+- [014 - Connections, Transfers and Sharing on Android](./014-android-connections.md)

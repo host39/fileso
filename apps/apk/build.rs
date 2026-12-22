@@ -1,7 +1,9 @@
 fn main() {
     // Names the commands, so that `capabilities/default.json` has to allow each one.
     let commands = &[
+        "allow_network",
         "connect",
+        "leave",
         "open_access_settings",
         "open_file",
         "share_files",

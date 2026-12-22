@@ -13,7 +13,7 @@ Which clouds and desktop plugins to add after the first version, and in which or
 
 ## Nextcloud
 
-- **Works without new code** once the Android app has WebDAV connections ([#8](https://github.com/host39/fileso/issues/8)): address `https://<server>/remote.php/dav/files/<user>/` and an app password.
+- **Works without new code** through the WebDAV connections of the Android app ([#8](https://github.com/host39/fileso/issues/8)): address `https://<server>/remote.php/dav/files/<user>/` and an app password.
 - **Worth adding** is Nextcloud's [chunked upload](https://docs.nextcloud.com/server/stable/developer_manual/client_apis/WebDAV/chunking.html), because plain WebDAV cannot resume. Parts are 5 MB to 5 GB, and an unfinished upload is removed after 24 hours without activity. Signing in through the browser instead of typing an app password is a second, smaller step.
 - **Size:** small. No registration, no review.
 

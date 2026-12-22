@@ -1,8 +1,8 @@
 # Devices
 
-A computer can offer chosen folders to its owner's other devices, through the owner's server. It works from behind a home router and in a mobile network, because the device opens the connection. Nothing on the device listens for connections.
+A computer or an Android phone can offer chosen folders to its owner's other devices, through the owner's server. It works from behind a home router and in a mobile network, because the device opens the connection. Nothing on the device listens for connections.
 
-Registering a device shares nothing by itself. The folders are listed in a file on the device, the device refuses everything else, and the server cannot add to the list.
+Registering a device shares nothing by itself. On a computer the folders are listed in a file, on a phone they are chosen in the app. The device refuses everything else, and the server cannot add to the list.
 
 ## Set Up a Linux Computer
 
@@ -55,6 +55,13 @@ Registering a device shares nothing by itself. The folders are listed in a file 
 | `LOG_LEVEL` | No | `info` | `debug`, `info`, `warn` or `error` |
 
 The program trusts the certificate authorities of the system, so a server with a certificate of your own authority works once the system trusts it. Restart the program after editing the shares file.
+
+## Share From an Android Phone
+
+1. In the [app](../apps/apk/README.md), add a connection to the Fileso server and sign in.
+2. Open Share From This Phone, turn it on and choose the folders. Each is read only until you change that.
+
+The app registers the phone as a device by itself. Folders stay reachable while the app runs in the background, which Android shows with a notification. After the app was swiped away or the phone restarted, open the app once.
 
 ## Use a Device
 

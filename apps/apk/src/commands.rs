@@ -1,6 +1,7 @@
 //! What the page can ask for. `apps/web/src/phone/bridge.ts` has the other end.
 
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use fileso_core::{EntryPath, ShareName};
 use fileso_phone::{Phone, Storage};
@@ -8,11 +9,12 @@ use serde::Deserialize;
 use tauri::{AppHandle, Manager, State};
 use tokio::sync::Mutex;
 
+use crate::background::Running;
 use crate::device::{Device, Volume};
 
 /// Serves the files while the app may read them.
 #[derive(Default)]
-pub struct Files(Mutex<Option<Phone>>);
+pub struct Files(Mutex<Option<Running>>);
 
 #[derive(Deserialize)]
 pub struct Place {
@@ -32,24 +34,40 @@ pub async fn connect(
     let mut running = phone.0.lock().await;
     if !found.allowed {
         *running = None;
+        device.rest().await?;
         return Ok(None);
     }
     let storages: Vec<Storage> = found.volumes.into_iter().filter_map(storage).collect();
     if let Some(current) = running.as_ref()
-        && current.storages() == storages
+        && current.phone.storages() == storages
     {
-        return Ok(Some(current.address().to_owned()));
+        return Ok(Some(current.phone.address().to_owned()));
     }
+    // Two at once would run the same transfers twice.
+    *running = None;
     let state = app
         .path()
         .app_data_dir()
         .map_err(|error| error.to_string())?;
-    let started = Phone::start(storages, state.join("files"), origin())
+    let vault = Arc::new(device.inner().clone());
+    let started = Phone::start(storages, state.join("files"), vault, origin())
         .await
         .map_err(|error| error.to_string())?;
     let address = started.address().to_owned();
-    *running = Some(started);
+    *running = Some(Running::new(started, device.inner().clone()));
     Ok(Some(address))
+}
+
+/// Asks for access to the network at home, before the first connection to a server there.
+#[tauri::command]
+pub async fn allow_network(device: State<'_, Device>) -> Result<(), String> {
+    device.allow_network().await
+}
+
+/// Leaves the screen to other apps, without ending what runs.
+#[tauri::command]
+pub async fn leave(device: State<'_, Device>) -> Result<(), String> {
+    device.leave().await
 }
 
 #[tauri::command]
@@ -85,7 +103,7 @@ impl Files {
     async fn find(&self, place: &Place) -> Result<PathBuf, String> {
         let path = EntryPath::parse(&place.path).map_err(|error| error.to_string())?;
         let phone = self.0.lock().await;
-        let storages = phone.iter().flat_map(Phone::storages);
+        let storages = phone.iter().flat_map(|running| running.phone.storages());
         storages
             .into_iter()
             .find(|storage| storage.share.as_str() == place.share)
