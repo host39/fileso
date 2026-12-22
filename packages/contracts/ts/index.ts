@@ -2,6 +2,9 @@
 // of truth: `make contracts` regenerates the types in `ts/generated/`, and each schema below must
 // satisfy its generated type, so drift fails `pnpm type-check`.
 
+import type { ConnectionDto } from "@contracts/generated/ConnectionDto";
+import type { ConnectionKind } from "@contracts/generated/ConnectionKind";
+import type { ConnectionRequest } from "@contracts/generated/ConnectionRequest";
 import type { CopyResult } from "@contracts/generated/CopyResult";
 import type { CreateFolderRequest } from "@contracts/generated/CreateFolderRequest";
 import type { DeviceDto } from "@contracts/generated/DeviceDto";
@@ -15,19 +18,31 @@ import type { FoundEntry } from "@contracts/generated/FoundEntry";
 import type { Group } from "@contracts/generated/Group";
 import type { GroupSummary } from "@contracts/generated/GroupSummary";
 import type { HealthResponse } from "@contracts/generated/HealthResponse";
+import type { LocationDto } from "@contracts/generated/LocationDto";
+import type { PasswordRequest } from "@contracts/generated/PasswordRequest";
 import type { PlaceDto } from "@contracts/generated/PlaceDto";
 import type { ReadyResponse } from "@contracts/generated/ReadyResponse";
 import type { RegisterDeviceRequest } from "@contracts/generated/RegisterDeviceRequest";
 import type { RegisteredDevice } from "@contracts/generated/RegisteredDevice";
+import type { SettleTransferRequest } from "@contracts/generated/SettleTransferRequest";
 import type { ShareAccess } from "@contracts/generated/ShareAccess";
 import type { ShareDto } from "@contracts/generated/ShareDto";
+import type { SharedFolder } from "@contracts/generated/SharedFolder";
+import type { Sharing } from "@contracts/generated/Sharing";
+import type { SharingStatus } from "@contracts/generated/SharingStatus";
+import type { StartTransferRequest } from "@contracts/generated/StartTransferRequest";
 import type { StorageDto } from "@contracts/generated/StorageDto";
+import type { TransferDto } from "@contracts/generated/TransferDto";
 import type { TransferRequest } from "@contracts/generated/TransferRequest";
+import type { TransferState } from "@contracts/generated/TransferState";
 import type { UploadDto } from "@contracts/generated/UploadDto";
 import type { UploadProblem } from "@contracts/generated/UploadProblem";
 import type { UploadStatus } from "@contracts/generated/UploadStatus";
 import { z } from "zod";
 
+export type { ConnectionDto } from "@contracts/generated/ConnectionDto";
+export type { ConnectionKind } from "@contracts/generated/ConnectionKind";
+export type { ConnectionRequest } from "@contracts/generated/ConnectionRequest";
 export type { CopyResult } from "@contracts/generated/CopyResult";
 export type { CreateFolderRequest } from "@contracts/generated/CreateFolderRequest";
 export type { DetailsResponse } from "@contracts/generated/DetailsResponse";
@@ -43,14 +58,23 @@ export type { Group } from "@contracts/generated/Group";
 export type { GroupSummary } from "@contracts/generated/GroupSummary";
 export type { HealthResponse } from "@contracts/generated/HealthResponse";
 export type { ListResponse } from "@contracts/generated/ListResponse";
+export type { LocationDto } from "@contracts/generated/LocationDto";
+export type { PasswordRequest } from "@contracts/generated/PasswordRequest";
 export type { PlaceDto } from "@contracts/generated/PlaceDto";
 export type { ReadyResponse } from "@contracts/generated/ReadyResponse";
 export type { RegisterDeviceRequest } from "@contracts/generated/RegisterDeviceRequest";
 export type { RegisteredDevice } from "@contracts/generated/RegisteredDevice";
+export type { SettleTransferRequest } from "@contracts/generated/SettleTransferRequest";
 export type { ShareAccess } from "@contracts/generated/ShareAccess";
 export type { ShareDto } from "@contracts/generated/ShareDto";
+export type { SharedFolder } from "@contracts/generated/SharedFolder";
+export type { Sharing } from "@contracts/generated/Sharing";
+export type { SharingStatus } from "@contracts/generated/SharingStatus";
+export type { StartTransferRequest } from "@contracts/generated/StartTransferRequest";
 export type { StorageDto } from "@contracts/generated/StorageDto";
+export type { TransferDto } from "@contracts/generated/TransferDto";
 export type { TransferRequest } from "@contracts/generated/TransferRequest";
+export type { TransferState } from "@contracts/generated/TransferState";
 export type { UploadDto } from "@contracts/generated/UploadDto";
 export type { UploadProblem } from "@contracts/generated/UploadProblem";
 export type { UploadStatus } from "@contracts/generated/UploadStatus";
@@ -216,3 +240,98 @@ export const registeredDeviceSchema = z.object({
   device: deviceSchema,
   key: z.string(),
 }) satisfies z.ZodType<RegisteredDevice>;
+
+export const connectionKindSchema = z.enum([
+  "fileso",
+  "smb",
+  "sftp",
+  "ftp",
+  "webdav",
+]) satisfies z.ZodType<ConnectionKind>;
+
+export const connectionSchema = z.object({
+  id: z.uuid(),
+  kind: connectionKindSchema,
+  name: z.string(),
+  address: z.string(),
+  port: z.number().int().nullable(),
+  folder: z.string(),
+  user: z.string(),
+  encrypted: z.boolean(),
+  savesPassword: z.boolean(),
+  locked: z.boolean(),
+}) satisfies z.ZodType<ConnectionDto>;
+
+export const connectionRequestSchema = z.object({
+  kind: connectionKindSchema,
+  name: z.string().trim().min(1).max(64),
+  address: z.string().min(1),
+  port: z.number().int().min(1).max(65535).nullable(),
+  folder: z.string(),
+  user: z.string(),
+  password: z.string().nullable(),
+  encrypted: z.boolean(),
+  savesPassword: z.boolean(),
+  fingerprint: z.string().nullable(),
+}) satisfies z.ZodType<ConnectionRequest>;
+
+export const passwordRequestSchema = z.object({
+  password: z.string().min(1),
+}) satisfies z.ZodType<PasswordRequest>;
+
+export const sharedFolderSchema = z.object({
+  share: z.string(),
+  path: z.string(),
+  access: shareAccessSchema,
+}) satisfies z.ZodType<SharedFolder>;
+
+export const sharingSchema = z.object({
+  enabled: z.boolean(),
+  connection: z.string().nullable(),
+  name: z.string(),
+  folders: z.array(sharedFolderSchema),
+}) satisfies z.ZodType<Sharing>;
+
+export const sharingStatusSchema = z.object({
+  sharing: sharingSchema,
+  device: z.string().nullable(),
+}) satisfies z.ZodType<SharingStatus>;
+
+export const locationSchema = z.object({
+  device: z.string().nullable(),
+  share: z.string(),
+  path: z.string(),
+}) satisfies z.ZodType<LocationDto>;
+
+export const startTransferRequestSchema = z.object({
+  source: locationSchema,
+  target: locationSchema,
+  moves: z.boolean(),
+  overwrite: z.boolean(),
+}) satisfies z.ZodType<StartTransferRequest>;
+
+export const transferStateSchema = z.enum([
+  "waiting",
+  "running",
+  "paused",
+  "failed",
+  "taken",
+  "finished",
+]) satisfies z.ZodType<TransferState>;
+
+export const transferSchema = z.object({
+  id: z.string(),
+  source: locationSchema,
+  target: locationSchema,
+  moves: z.boolean(),
+  size: z.number().int().nonnegative(),
+  sent: z.number().int().nonnegative(),
+  speed: z.number().nonnegative(),
+  state: transferStateSchema,
+  message: z.string().nullable(),
+  finishedAt: z.iso.datetime().nullable(),
+}) satisfies z.ZodType<TransferDto>;
+
+export const settleTransferRequestSchema = z.object({
+  overwrite: z.boolean(),
+}) satisfies z.ZodType<SettleTransferRequest>;

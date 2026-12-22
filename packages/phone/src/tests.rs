@@ -11,15 +11,33 @@ use tower::ServiceExt;
 
 use super::*;
 
+mod network;
+
 const PAGE: &str = "http://tauri.localhost";
 
 struct Device {
     router: Router,
     files: TempDir,
-    _state: TempDir,
+    state: TempDir,
+    storage: Storage,
+    services: Services,
 }
 
-fn device() -> Device {
+/// Reverses the text, which is enough to see that it was sealed.
+struct Backwards;
+
+#[async_trait::async_trait]
+impl Vault for Backwards {
+    async fn seal(&self, secret: &str) -> DomainResult<String> {
+        Ok(secret.chars().rev().collect())
+    }
+
+    async fn open(&self, sealed: &str) -> DomainResult<String> {
+        self.seal(sealed).await
+    }
+}
+
+async fn device() -> Device {
     let files = tempfile::tempdir().expect("files");
     let state = tempfile::tempdir().expect("state");
     for (path, content) in [
@@ -47,16 +65,44 @@ fn device() -> Device {
         path: files.path().to_owned(),
         removable: false,
     };
+    boot(storage, files, state).await
+}
+
+async fn boot(storage: Storage, files: TempDir, state: TempDir) -> Device {
+    let (folder, vault) = (state.path().to_owned(), Arc::new(Backwards));
+    let (router, services) = assemble(
+        std::slice::from_ref(&storage),
+        folder,
+        vault,
+        "secret",
+        PAGE,
+    )
+    .await;
     Device {
-        router: router(&[storage], state.path().to_owned(), "secret", PAGE),
+        router,
         files,
-        _state: state,
+        state,
+        storage,
+        services,
     }
 }
 
 impl Device {
     async fn send(&self, request: Request<Body>) -> Response<Body> {
         self.router.clone().oneshot(request).await.expect("answer")
+    }
+
+    async fn json(&self, method: &str, path: &str, body: Value) -> (StatusCode, Value) {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/secret/api{path}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()));
+        let response = self.send(request.expect("request")).await;
+        let status = response.status();
+        let body = response.into_body().collect().await.expect("body");
+        let body = serde_json::from_slice(&body.to_bytes()).unwrap_or_default();
+        (status, body)
     }
 
     async fn get(&self, path: &str) -> Value {
@@ -78,7 +124,7 @@ impl Device {
 
 #[tokio::test]
 async fn answers_only_below_the_secret() {
-    let device = device();
+    let device = device().await;
     for path in ["/api/shares", "/wrong/api/shares", "/secret/api/nothing"] {
         let request = Request::get(path).body(Body::empty()).expect("request");
         assert_eq!(device.send(request).await.status(), StatusCode::NOT_FOUND);
@@ -89,7 +135,7 @@ async fn answers_only_below_the_secret() {
 
 #[tokio::test]
 async fn lets_only_the_page_of_the_app_read_answers() {
-    let device = device();
+    let device = device().await;
     for (origin, allowed) in [(PAGE, Some(PAGE)), ("http://localhost", None)] {
         let request = Request::get("/secret/api/shares").header(ORIGIN, origin);
         let response = device
@@ -105,7 +151,7 @@ async fn plays_a_file_from_the_middle() {
     let request = Request::get("/secret/api/shares/main/content?path=DCIM%2FCamera%2Fnew.jpg")
         .header(RANGE, "bytes=4-")
         .body(Body::empty());
-    let response = device().send(request.expect("request")).await;
+    let response = device().await.send(request.expect("request")).await;
     assert_eq!(response.status(), StatusCode::PARTIAL_CONTENT);
     let body = response.into_body().collect().await.expect("body");
     assert_eq!(body.to_bytes().as_ref(), b"picture");
@@ -113,7 +159,7 @@ async fn plays_a_file_from_the_middle() {
 
 #[tokio::test]
 async fn counts_what_is_on_the_phone() {
-    let device = device();
+    let device = device().await;
     let summary = device.get("/library").await;
     let count = |group: &str| {
         let items = summary["items"].as_array().expect("items").iter();
@@ -131,7 +177,7 @@ async fn counts_what_is_on_the_phone() {
 
 #[tokio::test]
 async fn lists_groups_and_searches() {
-    let device = device();
+    let device = device().await;
     assert_eq!(
         device.names("/library/old_downloads").await,
         ["Download/old.pdf"]
@@ -150,7 +196,7 @@ async fn lists_groups_and_searches() {
 
 #[tokio::test]
 async fn leaves_out_what_was_deleted_since_the_scan() {
-    let device = device();
+    let device = device().await;
     assert_eq!(device.names("/library/images").await.len(), 1);
     fs::remove_file(device.files.path().join("DCIM/Camera/new.jpg")).expect("deleted");
     assert!(device.names("/library/images").await.is_empty());
@@ -158,7 +204,7 @@ async fn leaves_out_what_was_deleted_since_the_scan() {
 
 #[tokio::test]
 async fn tells_how_full_a_storage_is() {
-    let storages = device().get("/storages").await;
+    let storages = device().await.get("/storages").await;
     let storage = &storages["items"][0];
     assert_eq!(storage["name"], "Main Storage");
     assert!(storage["size"].as_u64() >= storage["free"].as_u64());
