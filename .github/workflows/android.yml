@@ -11,8 +11,10 @@ on:
       - packages/logger/**
       - packages/middleware/**
       - packages/phone/**
+      - packages/remote/**
       - packages/routes/**
       - packages/storage/**
+      - packages/tunnel/**
       - pnpm-lock.yaml
       - .github/workflows/android.yml
   push:

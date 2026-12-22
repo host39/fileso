@@ -176,6 +176,9 @@ jobs:
       - name: Run database tests
         run: bash scripts/with-env.sh apps/api/.env.local cargo test --workspace -- --ignored
 
+      - name: Test remote storage against real servers
+        run: bash scripts/test-remote.sh
+
       - name: Check contract bindings are current
         run: |
           make contracts

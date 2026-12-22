@@ -1,0 +1,45 @@
+[package]
+name = "fileso-remote"
+description = "Files on other machines as a file store: SMB, SFTP, FTP and WebDAV."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[features]
+# Tests against real servers, which `scripts/test-remote.sh` starts.
+server-tests = []
+
+[[test]]
+name = "servers"
+required-features = ["server-tests"]
+
+[dependencies]
+async-trait = { workspace = true }
+base64 = { workspace = true }
+bytes = { workspace = true }
+fileso-core = { workspace = true }
+futures-util = { workspace = true, features = ["async-await", "std"] }
+http-body-util = { workspace = true }
+hyper = { workspace = true, features = ["client", "http1"] }
+hyper-rustls = { workspace = true }
+hyper-util = { workspace = true, features = ["client-legacy", "http1", "tokio"] }
+jiff = { workspace = true }
+percent-encoding = { workspace = true }
+quick-xml = { workspace = true }
+russh = { workspace = true }
+russh-sftp = { workspace = true }
+rustls = { workspace = true }
+rustls-native-certs = { workspace = true }
+sha2 = { workspace = true }
+smb2 = { workspace = true }
+suppaftp = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true, features = ["io-util", "sync"] }
+tokio-rustls = { workspace = true }
+tracing = { workspace = true }
+uuid = { workspace = true, features = ["v4"] }
+
+[lints]
+workspace = true
