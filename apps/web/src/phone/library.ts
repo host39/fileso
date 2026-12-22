@@ -8,6 +8,7 @@ import {
 } from "@fileso/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { fetchJson } from "@web/api/client";
+import type { Place } from "@web/files/place";
 import type { Found } from "@web/phone/entries/found";
 
 const storages = listResponseSchema(storageSchema);
@@ -23,10 +24,11 @@ export function useStorages() {
   });
 }
 
-/** The name of a storage, for its share. */
-export function useStorageName(): (share: string) => string {
-  const { data } = useStorages();
-  return (share) => data?.find((storage) => storage.share === share)?.name ?? share;
+/** Where downloads go, which every Android has. */
+export function useDownloads(): Place | null {
+  const { data: storages = [] } = useStorages();
+  const main = storages.find(({ removable }) => !removable);
+  return main ? { device: null, share: main.share, path: "Download" } : null;
 }
 
 export function usedOf({ size, free }: StorageDto): number {

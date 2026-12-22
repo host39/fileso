@@ -1,15 +1,16 @@
-import { describe } from "@web/api/client";
 import { directLink } from "@web/api/routes/files";
 import Button from "@web/components/Button/Button";
 import { formatSize } from "@web/files/format";
 import { kindOf } from "@web/files/kinds";
 import { nameOf, parent } from "@web/files/place";
+import { attempt } from "@web/phone/attempt";
 import { openWith, shareWith } from "@web/phone/bridge";
 import { DetailsDialog } from "@web/phone/components/DetailsDialog";
 import { Tile } from "@web/phone/components/Tile";
 import { TopBar } from "@web/phone/components/TopBar";
 import { type Found, keyOf } from "@web/phone/entries/found";
-import { notify } from "@web/state/notices";
+import { useDownloads } from "@web/phone/library";
+import { download } from "@web/phone/transfers";
 import { type FC, useState } from "react";
 
 type ViewerProps = {
@@ -21,6 +22,7 @@ type ViewerProps = {
 
 /** Shows a picture, or plays a video or sound, and offers the next ones of the same kind. */
 export const Viewer: FC<ViewerProps> = ({ found, all, onShow }) => {
+  const downloads = useDownloads();
   const [isBroken, setBroken] = useState(false);
   const [showsDetails, setShowsDetails] = useState(false);
   const { entry, place } = found;
@@ -32,9 +34,6 @@ export const Viewer: FC<ViewerProps> = ({ found, all, onShow }) => {
   const media = { src: directLink(place), onError: () => setBroken(true) };
   const folder = nameOf(parent(place) ?? place);
 
-  const attempt = (work: Promise<void>) =>
-    work.catch((error: unknown) => notify("warning", "That Did Not Work", describe(error)));
-
   return (
     <div className="fixed inset-0 z-10 flex flex-col bg-[#101416] text-white">
       <TopBar
@@ -45,7 +44,8 @@ export const Viewer: FC<ViewerProps> = ({ found, all, onShow }) => {
       <div className="flex min-h-56 flex-1 items-center justify-center overflow-hidden">
         {isBroken ? (
           <p className="p-6 text-center opacity-80">
-            Fileso cannot show this file. Another app may.
+            Fileso cannot show this file.{" "}
+            {place.device === null ? "Another app may." : "Download it to try another app."}
           </p>
         ) : family === "image" ? (
           <img alt={entry.name} className="max-h-full max-w-full object-contain" {...media} />
@@ -69,12 +69,25 @@ export const Viewer: FC<ViewerProps> = ({ found, all, onShow }) => {
           disabled={!before}
           onClick={() => before && onShow(before)}
         />
-        <Button className="h-10" icon="open" onClick={() => attempt(openWith(place))}>
-          Open With
-        </Button>
-        <Button className="h-10" icon="share" onClick={() => attempt(shareWith([place]))}>
-          Share
-        </Button>
+        {place.device === null ? (
+          <>
+            <Button className="h-10" icon="open" onClick={() => attempt(openWith(place))}>
+              Open With
+            </Button>
+            <Button className="h-10" icon="share" onClick={() => attempt(shareWith([place]))}>
+              Share
+            </Button>
+          </>
+        ) : (
+          <Button
+            className="h-10"
+            icon="download"
+            disabled={!downloads}
+            onClick={() => downloads && attempt(download([found], downloads))}
+          >
+            Download To Phone
+          </Button>
+        )}
         <Button
           className="h-10 w-10"
           icon="info"

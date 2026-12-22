@@ -4,6 +4,7 @@ import { Logo } from "@web/components/Icon/Logo";
 import { ProgressBar } from "@web/components/ProgressBar";
 import { formatProgress, formatSize } from "@web/files/format";
 import { folderUrl } from "@web/files/place";
+import { Network } from "@web/phone/components/Network";
 import { PasteBar } from "@web/phone/components/PasteBar";
 import { Tile } from "@web/phone/components/Tile";
 import { BarButton, TopBar } from "@web/phone/components/TopBar";
@@ -66,6 +67,7 @@ export const HomePage: FC = () => {
           </span>
           <Icon name="forward" size={18} />
         </Link>
+        <Network />
       </main>
       <PasteBar folder={null} present={[]} />
     </div>

@@ -25,6 +25,16 @@ export function openAccessSettings(): Promise<void> {
   return invoke("open_access_settings");
 }
 
+/** Lets the person allow servers in the network at home. Goes on whatever they decide. */
+export function allowNetwork(): Promise<void> {
+  return invoke("allow_network");
+}
+
+/** Goes to the background, where transfers go on. */
+export function leave(): Promise<void> {
+  return invoke("leave");
+}
+
 const file = ({ share, path }: Place) => ({ share, path });
 
 /** Opens a file with another app. */

@@ -1,4 +1,4 @@
-import type { EntryDto } from "@fileso/contracts";
+import type { EntryDto, StartTransferRequest } from "@fileso/contracts";
 import { describe } from "@web/api/client";
 import { moveEntry } from "@web/api/routes/files";
 import Button from "@web/components/Button/Button";
@@ -6,19 +6,21 @@ import { count } from "@web/files/format";
 import { isSame, type Place, parent } from "@web/files/place";
 import { refreshFiles } from "@web/phone/entries/found";
 import { type Held, hold, useHeld } from "@web/phone/held";
+import { start } from "@web/phone/transfers";
 import { ConflictDialog } from "@web/routes/files/ConflictDialog";
 import { notify } from "@web/state/notices";
-import { assign, type Choice, conflicts, putInto } from "@web/transfers/add";
+import { assign, type Choice, conflicts } from "@web/transfers/add";
 import { type FC, useState } from "react";
 
 type PasteBarProps = {
   /** Where to paste. `null` on screens that are not a folder. */
   folder: Place | null;
+  isReadOnly?: boolean;
   present: readonly EntryDto[];
 };
 
 /** Reminds of what was copied or cut until it is pasted somewhere. */
-export const PasteBar: FC<PasteBarProps> = ({ folder, present }) => {
+export const PasteBar: FC<PasteBarProps> = ({ folder, isReadOnly, present }) => {
   const held = useHeld();
   const [clashing, setClashing] = useState<string[]>([]);
   const [isBusy, setBusy] = useState(false);
@@ -28,8 +30,7 @@ export const PasteBar: FC<PasteBarProps> = ({ folder, present }) => {
     setClashing([]);
     setBusy(true);
     try {
-      if (held.moves) await move(held, into, present, choice);
-      else await putInto(into, held.items, present, choice);
+      await put(held, into, present, choice);
       hold(null);
     } catch (error) {
       notify("warning", "Not Everything Was Pasted", describe(error));
@@ -38,7 +39,7 @@ export const PasteBar: FC<PasteBarProps> = ({ folder, present }) => {
     refreshFiles();
   };
 
-  const start = (into: Place) => {
+  const begin = (into: Place) => {
     const taken = conflicts(held.items, into, present).map((item) => item.name);
     if (taken.length > 0) setClashing(taken);
     else void paste(into, "keep both");
@@ -54,21 +55,23 @@ export const PasteBar: FC<PasteBarProps> = ({ folder, present }) => {
         <span className="hint block text-xs">
           {isBusy
             ? "Working"
-            : folder
-              ? `Ready to ${held.moves ? "move" : "copy"}`
-              : "Open a folder"}
+            : isReadOnly
+              ? "This share is read only"
+              : folder
+                ? `Ready to ${held.moves ? "move" : "copy"}`
+                : "Open a folder"}
         </span>
       </p>
       <Button className="h-10" disabled={isBusy} onClick={() => hold(null)}>
         Cancel
       </Button>
-      {folder && (
+      {folder && !isReadOnly && (
         <Button
           variant="main"
           icon="paste"
           className="h-10"
           disabled={isBusy}
-          onClick={() => start(folder)}
+          onClick={() => begin(folder)}
         >
           {held.moves ? "Move Here" : "Copy Here"}
         </Button>
@@ -84,17 +87,25 @@ export const PasteBar: FC<PasteBarProps> = ({ folder, present }) => {
   );
 };
 
-async function move(
-  { items }: Held,
+/** Within a share the device only changes names. Everything else is a transfer. */
+async function put(
+  { items, moves }: Held,
   into: Place,
   present: readonly EntryDto[],
   choice: Choice
 ): Promise<void> {
   const away = items.filter(({ place }) => {
     const home = parent(place);
-    return home && !isSame(home, into);
+    return !moves || (home && !isSame(home, into));
   });
+  const transfers: StartTransferRequest[] = [];
   for (const { item, target, replaces } of assign(into, away, present, choice)) {
-    await moveEntry(item.place, target, replaces);
+    const source = item.place;
+    if (moves && source.device === target.device && source.share === target.share) {
+      await moveEntry(source, target, replaces);
+    } else {
+      transfers.push({ source, target, moves, overwrite: replaces });
+    }
   }
+  await start(transfers);
 }

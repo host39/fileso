@@ -37,7 +37,7 @@ export function refreshFolder(folder: Place): Promise<void> {
 export function useDevices(isOwner: boolean) {
   return useQuery({
     queryKey: ["devices"],
-    queryFn: fetchDevices,
+    queryFn: () => fetchDevices(),
     refetchInterval: 15_000,
     enabled: isOwner,
   });

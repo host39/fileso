@@ -10,7 +10,7 @@ export const AccessPage: FC = () => (
     <h1 className="text-2xl font-semibold">Your Files, on Your Phone</h1>
     <p className="hint max-w-xs">
       To show and change your files, Fileso needs Android's All Files Access. They stay on this
-      phone. There is no account, and nothing is sent anywhere.
+      phone unless you copy or share them yourself. There is no account.
     </p>
     <Button variant="main" className="h-12 px-6 text-base" onClick={openAccessSettings}>
       Allow Access

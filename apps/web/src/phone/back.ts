@@ -1,4 +1,5 @@
-import { exit, onBackButtonPress } from "@tauri-apps/api/app";
+import { onBackButtonPress } from "@tauri-apps/api/app";
+import { leave } from "@web/phone/bridge";
 import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -12,7 +13,7 @@ export function useBackButton(): void {
       const dialog = [...document.querySelectorAll<HTMLDialogElement>("dialog[open]")].at(-1);
       if (dialog) dialog.close();
       else if (history.state?.idx > 0) navigate.current(-1);
-      else void exit(0);
+      else void leave();
     });
     return () => void listener.then((active) => active.unregister());
   }, []);

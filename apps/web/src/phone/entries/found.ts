@@ -6,8 +6,8 @@ import type { Place } from "@web/files/place";
 /** A file or folder and where it is. */
 export type Found = { entry: EntryDto; place: Place };
 
-export function keyOf({ share, path }: Place): string {
-  return `${share}/${path}`;
+export function keyOf({ device, share, path }: Place): string {
+  return `${device ?? ""}:${share}/${path}`;
 }
 
 export function sizeOf(found: readonly Found[]): number {

@@ -19,6 +19,15 @@ import {
 } from "@fileso/contracts";
 import { fetchJson, send } from "@web/api/client";
 
+/** Which server to ask, as whom. By default the one the page is from, with the page's session. */
+export type Account = { base: string; token: string | null };
+
+const HERE: Account = { base: "", token: null };
+
+function bearer({ token }: Account): Record<string, string> {
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 /** Half a megabyte that only signing in needs. */
 async function loadOpaque(): Promise<typeof import("@serenity-kit/opaque")> {
   const opaque = await import("@serenity-kit/opaque");
@@ -34,10 +43,15 @@ export async function fetchMe(): Promise<UserResponse> {
   return (await fetchJson(authRoutes.me, userBodySchema)).data;
 }
 
-export async function signIn(username: string, password: string): Promise<SignInResponse> {
+export async function signIn(
+  username: string,
+  password: string,
+  { base } = HERE
+): Promise<SignInResponse> {
   const opaque = await loadOpaque();
   const { clientLoginState, startLoginRequest } = opaque.client.startLogin({ password });
-  const { data } = await fetchJson(authRoutes.opaqueLoginStart, opaqueLoginStartBodySchema, {
+  const start = base + authRoutes.opaqueLoginStart;
+  const { data } = await fetchJson(start, opaqueLoginStartBodySchema, {
     method: "POST",
     body: { username, credentialRequest: startLoginRequest },
   });
@@ -47,12 +61,12 @@ export async function signIn(username: string, password: string): Promise<SignIn
     password,
   });
   if (!login) throw new Error("The user name or the password is wrong.");
-  const answer = await send(authRoutes.opaqueLoginFinish, {
+  const answer = await send(base + authRoutes.opaqueLoginFinish, {
     method: "POST",
     body: { login: data.login, credentialFinalization: login.finishLoginRequest },
   });
   if (answer.status === 202) {
-    throw new Error("This account needs a second factor, which the web app does not support yet.");
+    throw new Error("This account needs a second factor, which Fileso cannot ask for yet.");
   }
   return signInBodySchema.parse(await answer.json()).data;
 }
@@ -91,8 +105,8 @@ export async function register(account: NewAccount): Promise<SignInResponse> {
   return answer.data;
 }
 
-export async function signOut(): Promise<void> {
-  await send(authRoutes.logout, { method: "POST" });
+export async function signOut(account = HERE): Promise<void> {
+  await send(account.base + authRoutes.logout, { method: "POST", headers: bearer(account) });
 }
 
 export async function fetchAccessTokens(): Promise<AccessTokenResponse[]> {
@@ -102,11 +116,13 @@ export async function fetchAccessTokens(): Promise<AccessTokenResponse[]> {
 export async function createAccessToken(
   name: string,
   scopes: AccessTokenScope[],
-  expiresInDays: number
+  expiresInDays: number,
+  account = HERE
 ): Promise<CreatedAccessTokenResponse> {
   const body = { name, scopes, expiresInDays };
-  const options = { method: "POST", body };
-  return (await fetchJson(authRoutes.accessTokens, createdAccessTokenBodySchema, options)).data;
+  const options = { method: "POST", body, headers: bearer(account) };
+  const path = account.base + authRoutes.accessTokens;
+  return (await fetchJson(path, createdAccessTokenBodySchema, options)).data;
 }
 
 export async function revokeAccessToken(id: string): Promise<void> {

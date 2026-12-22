@@ -2,18 +2,22 @@ import { setBase } from "@web/api/client";
 import { queryClient } from "@web/api/queries";
 import { useBackButton } from "@web/phone/back";
 import { connect, onReturn } from "@web/phone/bridge";
-import { CopyStrip } from "@web/phone/components/CopyStrip";
+import { TransferStrip } from "@web/phone/components/TransferStrip";
 import { AccessPage } from "@web/phone/pages/AccessPage";
 import { CleanUpPage } from "@web/phone/pages/CleanUpPage";
+import { DevicePage } from "@web/phone/pages/DevicePage";
+import { DevicesPage } from "@web/phone/pages/DevicesPage";
 import { FolderPage } from "@web/phone/pages/FolderPage";
 import { GroupPage, SearchPage } from "@web/phone/pages/GroupPage";
 import { HomePage } from "@web/phone/pages/HomePage";
 import { PhoneSettingsPage } from "@web/phone/pages/PhoneSettingsPage";
+import { SharingPage } from "@web/phone/pages/SharingPage";
+import { TransfersPage } from "@web/phone/pages/TransfersPage";
 import paths from "@web/phone/paths";
 import { type FC, useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 
-/** The app on a phone: the files of the phone itself, without a network or an account. */
+/** The app on a phone: its own files, and those of the servers it is connected to. */
 export const PhoneApp: FC = () => {
   // `undefined` until the app answered, `null` while Android refuses access.
   const [address, setAddress] = useState<string | null>();
@@ -45,13 +49,18 @@ export const PhoneApp: FC = () => {
       <Routes>
         <Route path={paths.home} element={<HomePage />} />
         <Route path={paths.folder} element={<FolderPage />} />
+        <Route path={paths.remoteFolder} element={<FolderPage />} />
+        <Route path={paths.device} element={<DevicePage />} />
+        <Route path={paths.devices} element={<DevicesPage />} />
+        <Route path={paths.transfers} element={<TransfersPage />} />
+        <Route path={paths.sharing} element={<SharingPage />} />
         <Route path={paths.group} element={<GroupPage />} />
         <Route path={paths.search} element={<SearchPage />} />
         <Route path={paths.cleanUp} element={<CleanUpPage />} />
         <Route path={paths.settings} element={<PhoneSettingsPage />} />
         <Route path="*" element={<Navigate to={paths.home} replace />} />
       </Routes>
-      <CopyStrip />
+      <TransferStrip />
     </div>
   );
 };

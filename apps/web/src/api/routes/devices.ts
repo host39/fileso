@@ -11,8 +11,9 @@ import { fetchJson, send } from "@web/api/client";
 const devices = listResponseSchema(deviceSchema);
 const registered = detailsResponseSchema(registeredDeviceSchema);
 
-export async function fetchDevices(): Promise<DeviceDto[]> {
-  return (await fetchJson("/devices", devices)).items;
+/** The devices of a server, by default of the one the page is from. */
+export async function fetchDevices(base = ""): Promise<DeviceDto[]> {
+  return (await fetchJson(`${base}/devices`, devices)).items;
 }
 
 export async function registerDevice(name: string): Promise<RegisteredDevice> {
