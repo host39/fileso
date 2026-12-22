@@ -87,6 +87,10 @@ jobs:
         working-directory: apps/apk
         run: |
           cargo fmt --check
+          # The Tauri CLI tells the build where these are, plain Cargo does not.
+          tools="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          export CC_aarch64_linux_android="$tools/aarch64-linux-android30-clang"
+          export AR_aarch64_linux_android="$tools/llvm-ar"
           cargo clippy --locked --target aarch64-linux-android -- -D warnings
 
       - name: Keep the APK
