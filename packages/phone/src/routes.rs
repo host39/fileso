@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use axum::extract::{OriginalUri, Path, RawPathParams, Request, State};
+use axum::extract::{OriginalUri, RawPathParams, Request, State};
 use axum::http::StatusCode;
 use axum::response::Response;
 use axum::routing::{any, get, post, put};
@@ -11,7 +11,10 @@ use fileso_contracts::{
     StartTransferRequest, StorageDto, TransferDto,
 };
 use fileso_core::{Caller, PaginationOptions};
-use fileso_middleware::{FileCaller, HttpError, JsonBody, QueryInput, not_found};
+use fileso_middleware::{
+    FileCaller, HttpError, JsonBody, PathParams, QueryParams, catch_panics, method_not_allowed,
+    not_found,
+};
 use fileso_routes::{FilesState, quick, transfers};
 use serde::Deserialize;
 
@@ -64,7 +67,11 @@ pub fn managed(api: &str, state: Managed) -> Router {
         .route("/transfers/{id}/settle", post(settle))
         .route("/sharing", get(sharing).put(share))
         .with_state(state);
-    Router::new().nest(api, routes).fallback(not_found)
+    Router::new()
+        .nest(api, routes)
+        .method_not_allowed_fallback(method_not_allowed)
+        .fallback(not_found)
+        .layer(catch_panics())
 }
 
 async fn forward(
@@ -92,7 +99,7 @@ async fn connect(
 
 async fn reconnect(
     State(state): State<Managed>,
-    Path(id): Path<String>,
+    PathParams(id): PathParams<String>,
     JsonBody(input): JsonBody<ConnectionRequest>,
 ) -> Result<Json<DetailsResponse<ConnectionDto>>, HttpError> {
     let data = state.connections.change(&id, input).await?;
@@ -102,7 +109,7 @@ async fn reconnect(
 
 async fn unlock(
     State(state): State<Managed>,
-    Path(id): Path<String>,
+    PathParams(id): PathParams<String>,
     JsonBody(input): JsonBody<PasswordRequest>,
 ) -> Result<Json<DetailsResponse<ConnectionDto>>, HttpError> {
     let data = state.connections.unlock(&id, input.password).await?;
@@ -111,7 +118,7 @@ async fn unlock(
 
 async fn disconnect(
     State(state): State<Managed>,
-    Path(id): Path<String>,
+    PathParams(id): PathParams<String>,
 ) -> Result<StatusCode, HttpError> {
     state.sharing.forget(&id).await?;
     state.connections.remove(&id).await?;
@@ -133,7 +140,7 @@ async fn start(
 
 async fn pause(
     State(state): State<Managed>,
-    Path(id): Path<String>,
+    PathParams(id): PathParams<String>,
 ) -> Result<StatusCode, HttpError> {
     state.transfers.pause(&id).await?;
     Ok(StatusCode::NO_CONTENT)
@@ -141,7 +148,7 @@ async fn pause(
 
 async fn resume(
     State(state): State<Managed>,
-    Path(id): Path<String>,
+    PathParams(id): PathParams<String>,
 ) -> Result<StatusCode, HttpError> {
     state.transfers.resume(&id).await?;
     Ok(StatusCode::NO_CONTENT)
@@ -149,7 +156,7 @@ async fn resume(
 
 async fn settle(
     State(state): State<Managed>,
-    Path(id): Path<String>,
+    PathParams(id): PathParams<String>,
     JsonBody(input): JsonBody<SettleTransferRequest>,
 ) -> Result<StatusCode, HttpError> {
     state.transfers.settle(&id, input.overwrite).await?;
@@ -159,7 +166,7 @@ async fn settle(
 /// Files that already arrived stay where they are.
 async fn cancel(
     State(state): State<Managed>,
-    Path(id): Path<String>,
+    PathParams(id): PathParams<String>,
 ) -> Result<StatusCode, HttpError> {
     state.transfers.cancel(&id).await?;
     Ok(StatusCode::NO_CONTENT)
@@ -207,8 +214,8 @@ struct GroupQuery {
 /// Goes by the last [`summary`], so pages fit together.
 async fn list(
     State(library): State<Arc<Library>>,
-    Path(group): Path<Group>,
-    QueryInput(query): QueryInput<GroupQuery>,
+    PathParams(group): PathParams<Group>,
+    QueryParams(query): QueryParams<GroupQuery>,
 ) -> Result<Json<ListResponse<FoundEntry>>, HttpError> {
     let page = PaginationOptions {
         limit: query.limit.unwrap_or(MAX_LIMIT).clamp(1, MAX_LIMIT),

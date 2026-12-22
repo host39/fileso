@@ -1,14 +1,14 @@
 use std::time::SystemTime;
 
 use axum::Json;
-use axum::extract::{Path, State};
+use axum::extract::State;
 use axum::http::StatusCode;
 use fileso_contracts::{
     DetailsResponse, DeviceDto, ErrorResponse, ListResponse, RegisterDeviceRequest,
     RegisteredDevice,
 };
 use fileso_core::{Device, DeviceName};
-use fileso_middleware::{FileCaller, HttpError, JsonBody};
+use fileso_middleware::{FileCaller, HttpError, JsonBody, PathParams};
 use jiff::Timestamp;
 
 use crate::config::AppState;
@@ -97,7 +97,7 @@ pub async fn register(
 pub async fn remove(
     State(state): State<AppState>,
     FileCaller(caller): FileCaller,
-    Path(id): Path<String>,
+    PathParams(id): PathParams<String>,
 ) -> Result<StatusCode, HttpError> {
     let id = device_id(&id)?;
     state.devices.remove(caller, id).await?;

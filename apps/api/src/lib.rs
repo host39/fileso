@@ -17,8 +17,8 @@ use axum::middleware::{from_fn, from_fn_with_state};
 use fileso_core::{DeviceService, FileService, UploadService};
 use fileso_database::DbPool;
 use fileso_middleware::{
-    CorsOptions, Gate, Tickets, basic_auth, cors, not_found, request_id, request_logger,
-    security_headers,
+    CorsOptions, Gate, Tickets, basic_auth, catch_panics, cors, method_not_allowed, not_found,
+    request_id, request_logger, security_headers,
 };
 use fileso_routes::FilesState;
 use fileso_tunnel::Hub;
@@ -76,6 +76,7 @@ pub fn create_app(dependencies: AppDependencies) -> Router {
         .layer(from_fn_with_state(gate.clone(), fileso_middleware::gate))
         .layer(from_fn(basic_auth));
     let (router, openapi) = routes::router(&auth, gate, files).split_for_parts();
+    let router = router.method_not_allowed_fallback(method_not_allowed);
     let router = match web {
         Some(files) => {
             router.fallback(move |request: Request| routes::web::serve(files.clone(), request))
@@ -97,6 +98,7 @@ pub fn create_app(dependencies: AppDependencies) -> Router {
         // After `cors`, which answers every `OPTIONS` request itself: file managers ask with it
         // what the server can do.
         .merge(dav)
+        .layer(catch_panics())
         .layer(from_fn(request_logger))
         .layer(from_fn(request_id))
         .layer(from_fn(security_headers))

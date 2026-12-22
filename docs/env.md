@@ -21,7 +21,7 @@ Invalid or missing variables stop the process with a dotted key and every offend
 | `SHARES_FILE` | No | none | Path of the [shares file](./shares.md). Without it the server shares nothing. A mistake in the file stops the server |
 | `PUBLIC_HOSTS` | No | none | Comma-separated host names that callers without an account may reach the server by. IP addresses and `localhost` always work. See [host names](./shares.md#host-names) |
 | `WEB_DIR` | No | none, `/web` in the image | Folder of the built web app, with its `index.html`. The server then answers every `GET` that no other route takes with the app |
-| `CORS_ALLOWED_ORIGINS` | No | none | Comma-separated origins browsers may call from, each exactly as the browser sends it: scheme, host, and a port unless it is the default (`https://app.example.com`, `tauri://localhost`). No wildcards, paths, or trailing slashes; an entry in another form stops the server at startup. `http://localhost` and `http://127.0.0.1` on any port are always allowed in `local` |
+| `CORS_ALLOWED_ORIGINS` | No | none | Comma-separated origins browsers may call from, each exactly as the browser sends it: scheme, host, and a port unless it is the default (`https://app.example.com`, `tauri://localhost`). No wildcards, paths, trailing slashes, or default ports (`:443` for `https`); an entry in another form stops the server at startup. `http://localhost` and `http://127.0.0.1` on any port are always allowed in `local` |
 | `AUTO_MIGRATE` | No | `true` | Apply pending migrations before listening. `false` requires [manually applied migrations](./deployment-container.md#migrations) and only verifies their history |
 | `DB_HOST` | Yes | none | Postgres host |
 | `DB_PORT` | Yes | none | Postgres port |

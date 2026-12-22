@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use axum::Json;
 use axum::body::Body;
-use axum::extract::{Path, State};
+use axum::extract::State;
 use axum::http::header::{
     ACCEPT_RANGES, CACHE_CONTROL, CONTENT_DISPOSITION, CONTENT_LENGTH, CONTENT_RANGE, CONTENT_TYPE,
     ETAG, IF_MATCH, IF_NONE_MATCH, IF_RANGE, RANGE,
@@ -13,7 +13,7 @@ use axum::http::{HeaderMap, HeaderName, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use fileso_contracts::{DetailsResponse, EntryDto, ErrorResponse};
 use fileso_core::{ByteStream, Caller, DomainError, Entry, FileService, Place, Replace};
-use fileso_middleware::{FileCaller, HttpError, QueryInput};
+use fileso_middleware::{FileCaller, HttpError, PathParams, QueryParams};
 use futures_util::{StreamExt, TryStreamExt, stream};
 use serde::Deserialize;
 use utoipa::IntoParams;
@@ -59,8 +59,8 @@ pub struct UploadQuery {
 pub async fn download(
     State(state): State<FilesState>,
     FileCaller(caller): FileCaller,
-    Path(share): Path<String>,
-    QueryInput(query): QueryInput<DownloadQuery>,
+    PathParams(share): PathParams<String>,
+    QueryParams(query): QueryParams<DownloadQuery>,
     headers: HeaderMap,
 ) -> Result<Response, HttpError> {
     let place = place(&share, &query.path)?;
@@ -143,8 +143,8 @@ pub async fn send_file(
 pub async fn upload(
     State(state): State<FilesState>,
     FileCaller(caller): FileCaller,
-    Path(share): Path<String>,
-    QueryInput(query): QueryInput<UploadQuery>,
+    PathParams(share): PathParams<String>,
+    QueryParams(query): QueryParams<UploadQuery>,
     headers: HeaderMap,
     body: Body,
 ) -> Result<Json<DetailsResponse<EntryDto>>, HttpError> {
