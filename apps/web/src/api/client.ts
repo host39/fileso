@@ -1,4 +1,4 @@
-import { type ErrorResponse, errorResponseSchema, REQUEST_ID_HEADER } from "@fileso/contracts";
+import { type ErrorResponse, errorResponseSchema } from "@fileso/contracts";
 import { getToken, setToken } from "@web/auth/token";
 import { log } from "@web/logging";
 
@@ -35,10 +35,7 @@ export function describe(error: unknown): string {
 
 export function requestHeaders(): Record<string, string> {
   const token = getToken();
-  return {
-    [REQUEST_ID_HEADER]: crypto.randomUUID(),
-    ...(token && { Authorization: `Bearer ${token}` }),
-  };
+  return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 /** The error in an answer that is not a success. A session that ended signs out every screen. */

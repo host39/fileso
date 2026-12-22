@@ -11,7 +11,9 @@ use axum::http::{Request, Response, StatusCode, Uri};
 use axum::middleware::from_fn;
 use axum::{Extension, Router};
 use fileso_core::{Caller, DeviceKey, FileService, UploadService};
-use fileso_middleware::{FileCaller, deadline, not_found, request_id, request_logger};
+use fileso_middleware::{
+    FileCaller, catch_panics, deadline, method_not_allowed, not_found, request_id, request_logger,
+};
 use fileso_routes::{FilesState, dav, quick, transfers};
 use hyper::body::Incoming;
 use hyper::client::conn::http1;
@@ -182,7 +184,9 @@ impl Agent {
         let (json, _) = OpenApiRouter::new().nest(&api, json).split_for_parts();
         json.with_state(state.clone())
             .merge(dav::router(state))
+            .method_not_allowed_fallback(method_not_allowed)
             .fallback(not_found)
+            .layer(catch_panics())
             // The server lets only the owner through.
             .layer(Extension(FileCaller(Caller::Owner)))
             .layer(from_fn(request_logger))

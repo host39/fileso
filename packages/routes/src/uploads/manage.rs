@@ -1,11 +1,11 @@
 use axum::Json;
-use axum::extract::{Path, State};
+use axum::extract::State;
 use fileso_contracts::{
     DetailsResponse, ErrorResponse, FinishUploadRequest, ListResponse, UploadDto, UploadProblem,
     UploadStatus,
 };
 use fileso_core::{EntryPath, Place, Upload, UploadState};
-use fileso_middleware::{FileCaller, HttpError, JsonBody};
+use fileso_middleware::{FileCaller, HttpError, JsonBody, PathParams};
 use jiff::Timestamp;
 
 use crate::FilesState;
@@ -71,7 +71,7 @@ pub async fn list(
 pub async fn details(
     State(state): State<FilesState>,
     FileCaller(caller): FileCaller,
-    Path(id): Path<String>,
+    PathParams(id): PathParams<String>,
 ) -> Result<Json<DetailsResponse<UploadDto>>, HttpError> {
     let upload = state.uploads.find(caller, upload_id(&id)?).await?;
     Ok(Json(DetailsResponse {
@@ -94,7 +94,7 @@ pub async fn details(
 pub async fn finish(
     State(state): State<FilesState>,
     FileCaller(caller): FileCaller,
-    Path(id): Path<String>,
+    PathParams(id): PathParams<String>,
     JsonBody(input): JsonBody<FinishUploadRequest>,
 ) -> Result<Json<DetailsResponse<UploadDto>>, HttpError> {
     let id = upload_id(&id)?;

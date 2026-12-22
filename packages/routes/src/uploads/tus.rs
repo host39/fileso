@@ -5,14 +5,14 @@ use std::collections::HashMap;
 use std::time::SystemTime;
 
 use axum::body::Body;
-use axum::extract::{Path, State};
+use axum::extract::State;
 use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE, LOCATION};
 use axum::http::{HeaderMap, HeaderName, HeaderValue, StatusCode};
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
 use fileso_contracts::ErrorResponse;
 use fileso_core::{DomainError, DomainResult, NewUpload, Replace, Upload, UploadService};
-use fileso_middleware::{FileCaller, HttpError};
+use fileso_middleware::{FileCaller, HttpError, PathParams};
 use jiff::Timestamp;
 use jiff::fmt::rfc2822;
 
@@ -95,7 +95,7 @@ pub async fn create(
 pub async fn offset(
     State(state): State<FilesState>,
     FileCaller(caller): FileCaller,
-    Path(id): Path<String>,
+    PathParams(id): PathParams<String>,
     headers: HeaderMap,
 ) -> Answer {
     check_version(&headers)?;
@@ -127,7 +127,7 @@ pub async fn offset(
 pub async fn append(
     State(state): State<FilesState>,
     FileCaller(caller): FileCaller,
-    Path(id): Path<String>,
+    PathParams(id): PathParams<String>,
     headers: HeaderMap,
     body: Body,
 ) -> Answer {
@@ -177,7 +177,7 @@ pub async fn append(
 pub async fn cancel(
     State(state): State<FilesState>,
     FileCaller(caller): FileCaller,
-    Path(id): Path<String>,
+    PathParams(id): PathParams<String>,
     headers: HeaderMap,
 ) -> Answer {
     check_version(&headers)?;

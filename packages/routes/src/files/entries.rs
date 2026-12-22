@@ -1,12 +1,12 @@
 use axum::Json;
-use axum::extract::{Path, State};
+use axum::extract::State;
 use axum::http::StatusCode;
 use fileso_contracts::{
     CopyResult, CreateFolderRequest, DetailsResponse, EntryDto, ErrorResponse, ListResponse,
     ShareDto, TransferRequest,
 };
 use fileso_core::PaginationOptions;
-use fileso_middleware::{FileCaller, HttpError, JsonBody, QueryInput};
+use fileso_middleware::{FileCaller, HttpError, JsonBody, PathParams, QueryParams};
 use serde::Deserialize;
 use utoipa::IntoParams;
 
@@ -77,8 +77,8 @@ pub async fn shares(
 pub async fn list(
     State(state): State<FilesState>,
     FileCaller(caller): FileCaller,
-    Path(share): Path<String>,
-    QueryInput(query): QueryInput<ListQuery>,
+    PathParams(share): PathParams<String>,
+    QueryParams(query): QueryParams<ListQuery>,
 ) -> Result<Json<ListResponse<EntryDto>>, HttpError> {
     let page = PaginationOptions {
         limit: query.limit.unwrap_or(DEFAULT_LIMIT).clamp(1, MAX_LIMIT),
@@ -105,8 +105,8 @@ pub async fn list(
 pub async fn details(
     State(state): State<FilesState>,
     FileCaller(caller): FileCaller,
-    Path(share): Path<String>,
-    QueryInput(query): QueryInput<PathQuery>,
+    PathParams(share): PathParams<String>,
+    QueryParams(query): QueryParams<PathQuery>,
 ) -> Result<Json<DetailsResponse<EntryDto>>, HttpError> {
     let place = place(&share, &query.path)?;
     let entry = state.files.entry(caller, &place).await?;
@@ -130,8 +130,8 @@ pub async fn details(
 pub async fn delete(
     State(state): State<FilesState>,
     FileCaller(caller): FileCaller,
-    Path(share): Path<String>,
-    QueryInput(query): QueryInput<DeleteQuery>,
+    PathParams(share): PathParams<String>,
+    QueryParams(query): QueryParams<DeleteQuery>,
 ) -> Result<StatusCode, HttpError> {
     let place = place(&share, &query.path)?;
     state.files.delete(caller, &place, query.recursive).await?;
@@ -154,7 +154,7 @@ pub async fn delete(
 pub async fn create_folder(
     State(state): State<FilesState>,
     FileCaller(caller): FileCaller,
-    Path(share): Path<String>,
+    PathParams(share): PathParams<String>,
     JsonBody(input): JsonBody<CreateFolderRequest>,
 ) -> Result<(StatusCode, Json<DetailsResponse<EntryDto>>), HttpError> {
     let place = place(&share, &input.path)?;
