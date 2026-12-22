@@ -10,11 +10,11 @@ updates:
       dev-dependencies:
         dependency-type: development
 
-  # The Tauri apps keep their own lock file (`packages/native/Cargo.lock`).
+  # The Android app keeps its own lock file.
   - package-ecosystem: cargo
     directories:
       - /
-      - /packages/native
+      - /apps/apk
     schedule:
       interval: weekly
     cooldown:
@@ -23,6 +23,19 @@ updates:
       rust-dependencies:
         patterns:
           - "*"
+    # rsauth and sqlx use these lines. Newer ones here would only add a second copy.
+    ignore:
+      - dependency-name: base64
+        versions: [">=0.23"]
+      - dependency-name: jiff
+        versions: [">=1"]
+
+  - package-ecosystem: gradle
+    directory: /apps/apk/gen/android
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
 
   - package-ecosystem: github-actions
     directory: /

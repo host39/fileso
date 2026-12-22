@@ -22,3 +22,4 @@ To add a new ADR:
 - [010 - WebDAV for File Managers](./010-webdav.md)
 - [011 - Devices](./011-devices.md)
 - [012 - Web File Manager](./012-web-file-manager.md)
+- [013 - Android App](./013-android-app.md)

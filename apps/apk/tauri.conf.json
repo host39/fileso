@@ -1,0 +1,23 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Fileso",
+  "version": "./package.json",
+  "identifier": "com.host39.fileso",
+  "build": {
+    "beforeDevCommand": "pnpm --filter @fileso/web dev",
+    "devUrl": "http://localhost:4000",
+    "beforeBuildCommand": "pnpm --filter @fileso/web build",
+    "frontendDist": "../web/dist",
+    "removeUnusedCommands": true
+  },
+  "app": {
+    "windows": [{ "label": "main", "title": "Fileso" }],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: http://127.0.0.1:*; media-src http://127.0.0.1:*; connect-src ipc: http://ipc.localhost http://127.0.0.1:*; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "android": { "minSdkVersion": 30, "versionCode": 1 }
+  }
+}

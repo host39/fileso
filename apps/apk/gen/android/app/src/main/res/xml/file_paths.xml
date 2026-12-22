@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Every storage is below /storage. Another app gets only the files someone hands to it. -->
+<paths>
+    <root-path name="storage" path="storage/" />
+</paths>

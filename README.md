@@ -75,9 +75,11 @@ See [local checks](CLAUDE.md#local-checks) for Postgres and Bruno integration te
 | `apps/api` | `fileso-api` | axum HTTP server, composition root, OpenAPI routes and manual migration command |
 | `apps/web` | `@fileso/web` | The web file manager, an Rsbuild and React SPA that the API serves ([ADR-012](./docs/adr/012-web-file-manager.md)) |
 | `apps/device` | `fileso-device` | Program for a computer that offers folders to its owner's other devices |
+| `apps/apk` | `fileso-apk` | [Android app](./apps/apk/README.md): the web app in a Tauri 2 shell |
 | `packages/core` | `fileso-core` | Domain entities, services, ports, shared errors and types. `FileService` decides who may read and change what |
 | `packages/storage` | `fileso-storage` | Files on the server's disk, confined to the shares |
 | `packages/routes` | `fileso-routes` | HTTP routes for files (JSON, tus, WebDAV), served by the API and by devices |
+| `packages/phone` | `fileso-phone` | Serves the files of the phone to the page of the Android app |
 | `packages/tunnel` | `fileso-tunnel` | The connection between a device and the server, both ends |
 | `packages/database` | `fileso-database` | Postgres pool, env, migrations, seed, sqlx repositories |
 | `packages/middleware` | `fileso-middleware` | CORS, the rsauth adapter ([ADR-005](./docs/adr/005-authentication-with-rsauth.md)), error handler, request id, request logger |

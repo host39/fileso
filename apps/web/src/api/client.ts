@@ -66,11 +66,22 @@ export type RequestOptions = {
   signal?: AbortSignal;
 };
 
+let base = "/api";
+
+/** The app on a phone reaches its own files under another address. */
+export function setBase(address: string): void {
+  base = address;
+}
+
+export function addressOf(path: string): string {
+  return base + path;
+}
+
 /** Sends a request below `/api`. Resolves with any answer that is a success. */
 export async function send(path: string, options: RequestOptions = {}): Promise<Response> {
   const headers: Record<string, string> = { ...requestHeaders(), ...options.headers };
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
-  const response = await fetch(`/api${path}`, {
+  const response = await fetch(addressOf(path), {
     method: options.method,
     headers,
     body: options.body === undefined ? undefined : JSON.stringify(options.body),

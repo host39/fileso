@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/mobile-schema.json",
+  "identifier": "default",
+  "description": "Everything the page may ask the app for.",
+  "windows": ["main"],
+  "permissions": [
+    "allow-connect",
+    "allow-open-access-settings",
+    "allow-open-file",
+    "allow-share-files",
+    "core:app:default",
+    "core:app:allow-exit",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten"
+  ]
+}

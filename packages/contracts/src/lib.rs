@@ -13,6 +13,7 @@ pub mod envelopes;
 pub mod error;
 pub mod files;
 pub mod health;
+pub mod library;
 pub mod uploads;
 
 pub use crate::devices::{DeviceDto, RegisterDeviceRequest, RegisteredDevice};
@@ -24,4 +25,5 @@ pub use crate::files::{
     TransferRequest,
 };
 pub use crate::health::{HealthResponse, ReadyResponse};
+pub use crate::library::{FoundEntry, Group, GroupSummary, StorageDto};
 pub use crate::uploads::{FinishUploadRequest, UploadDto, UploadProblem, UploadStatus};

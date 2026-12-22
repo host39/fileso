@@ -11,6 +11,9 @@ import type { EntryDto } from "@contracts/generated/EntryDto";
 import type { EntryType } from "@contracts/generated/EntryType";
 import type { ErrorResponse } from "@contracts/generated/ErrorResponse";
 import type { FinishUploadRequest } from "@contracts/generated/FinishUploadRequest";
+import type { FoundEntry } from "@contracts/generated/FoundEntry";
+import type { Group } from "@contracts/generated/Group";
+import type { GroupSummary } from "@contracts/generated/GroupSummary";
 import type { HealthResponse } from "@contracts/generated/HealthResponse";
 import type { PlaceDto } from "@contracts/generated/PlaceDto";
 import type { ReadyResponse } from "@contracts/generated/ReadyResponse";
@@ -18,6 +21,7 @@ import type { RegisterDeviceRequest } from "@contracts/generated/RegisterDeviceR
 import type { RegisteredDevice } from "@contracts/generated/RegisteredDevice";
 import type { ShareAccess } from "@contracts/generated/ShareAccess";
 import type { ShareDto } from "@contracts/generated/ShareDto";
+import type { StorageDto } from "@contracts/generated/StorageDto";
 import type { TransferRequest } from "@contracts/generated/TransferRequest";
 import type { UploadDto } from "@contracts/generated/UploadDto";
 import type { UploadProblem } from "@contracts/generated/UploadProblem";
@@ -34,6 +38,9 @@ export type { EntryDto } from "@contracts/generated/EntryDto";
 export type { EntryType } from "@contracts/generated/EntryType";
 export type { ErrorResponse } from "@contracts/generated/ErrorResponse";
 export type { FinishUploadRequest } from "@contracts/generated/FinishUploadRequest";
+export type { FoundEntry } from "@contracts/generated/FoundEntry";
+export type { Group } from "@contracts/generated/Group";
+export type { GroupSummary } from "@contracts/generated/GroupSummary";
 export type { HealthResponse } from "@contracts/generated/HealthResponse";
 export type { ListResponse } from "@contracts/generated/ListResponse";
 export type { PlaceDto } from "@contracts/generated/PlaceDto";
@@ -42,6 +49,7 @@ export type { RegisterDeviceRequest } from "@contracts/generated/RegisterDeviceR
 export type { RegisteredDevice } from "@contracts/generated/RegisteredDevice";
 export type { ShareAccess } from "@contracts/generated/ShareAccess";
 export type { ShareDto } from "@contracts/generated/ShareDto";
+export type { StorageDto } from "@contracts/generated/StorageDto";
 export type { TransferRequest } from "@contracts/generated/TransferRequest";
 export type { UploadDto } from "@contracts/generated/UploadDto";
 export type { UploadProblem } from "@contracts/generated/UploadProblem";
@@ -122,6 +130,38 @@ export const copyResultSchema = z.object({
   entry: entrySchema,
   skipped: z.number().int().nonnegative(),
 }) satisfies z.ZodType<CopyResult>;
+
+export const storageSchema = z.object({
+  share: z.string(),
+  name: z.string(),
+  removable: z.boolean(),
+  size: z.number(),
+  free: z.number(),
+}) satisfies z.ZodType<StorageDto>;
+
+export const groupSchema = z.enum([
+  "all",
+  "images",
+  "videos",
+  "music",
+  "documents",
+  "downloads",
+  "large_files",
+  "old_downloads",
+  "installers",
+  "empty_folders",
+]) satisfies z.ZodType<Group>;
+
+export const groupSummarySchema = z.object({
+  group: groupSchema,
+  count: z.number().int().nonnegative(),
+  size: z.number().nonnegative(),
+}) satisfies z.ZodType<GroupSummary>;
+
+export const foundEntrySchema = z.object({
+  share: z.string(),
+  entry: entrySchema,
+}) satisfies z.ZodType<FoundEntry>;
 
 export const uploadStatusSchema = z.enum([
   "receiving",

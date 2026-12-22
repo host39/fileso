@@ -1,0 +1,43 @@
+[package]
+name = "fileso-apk"
+version = "0.0.0"
+description = "Fileso for Android: the web app in a Tauri 2 web view, with the files of the phone"
+edition = "2024"
+publish = false
+license = "PolyForm-Noncommercial-1.0.0"
+
+# Its own workspace and lock file, so that the server never waits for Tauri's dependencies.
+[workspace]
+
+# Android loads the app as a library from its activity.
+[lib]
+name = "fileso_apk"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.7.6", features = [] }
+
+[dependencies]
+fileso-core = { path = "../../packages/core" }
+fileso-logger = { path = "../../packages/logger" }
+fileso-phone = { path = "../../packages/phone" }
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.157"
+tauri = { version = "2.12.7", features = [] }
+tokio = { version = "1.48", features = ["sync"] }
+tracing = "0.1"
+
+# As in the root workspace, except `unsafe_code`: Tauri's entry point makes JNI functions here.
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "deny"
+print_stderr = "deny"
+print_stdout = "deny"
+todo = "warn"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true
