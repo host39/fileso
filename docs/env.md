@@ -58,7 +58,7 @@ The manual commands and `seed` use the database connection settings above. Only 
 | --- | --- | --- | --- |
 | `AUTH_OPAQUE_SETUP` | Yes | none | Secret behind every password record. Losing it locks every account out, so back it up |
 | `AUTH_ENCRYPTION_KEY` | Yes | none | Encrypts display names in the database |
-| `AUTH_SETUP_TOKEN` | No | generated and logged at startup while no account exists | Needed to register the first account, which becomes the administrator |
+| `AUTH_SETUP_TOKEN` | No | generated and logged at startup while no account exists | Needed to register the first account, which becomes the administrator. The sample's value is refused outside `local` |
 | `AUTH_TRUSTED_PROXIES` | Behind a proxy | none | Comma-separated addresses or networks of the reverse proxy, whose `X-Forwarded-For` is believed |
 | `AUTH_ACCESS_TOKENS` | No | `true` | Access tokens for scripts and file managers |
 
