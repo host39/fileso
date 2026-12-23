@@ -26,6 +26,7 @@ pub fn router() -> OpenApiRouter<AppState> {
 /// The JSON routes of [`fileso_routes`] on a device.
 pub fn files() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
+        .route("/devices/{id}/disks", any(forward::forward))
         .route("/devices/{id}/shares", any(forward::forward))
         .route("/devices/{id}/shares/{*path}", any(forward::forward))
         .route("/devices/{id}/entries/{*path}", any(forward::forward))

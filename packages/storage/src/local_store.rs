@@ -3,16 +3,17 @@ use std::io::{self, SeekFrom};
 use std::ops::Range;
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
 use cap_std::ambient_authority;
 use cap_std::fs::{Dir, Metadata, MetadataExt, OpenOptions, OpenOptionsExt};
 use fileso_core::{
-    ByteStream, Copied, DomainError, DomainResult, Entry, EntryKind, EntryPath, FileStore,
+    ByteStream, Copied, Disk, DomainError, DomainResult, Entry, EntryKind, EntryPath, FileStore,
     OpenFile, PaginatedResult, PaginationOptions, Place, Replace, ShareName,
 };
 use futures_util::{StreamExt, TryFutureExt};
-use rustix::fs::{OFlags, syncfs};
+use rustix::fs::{OFlags, fstatvfs, syncfs};
 use tokio::io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
 use tokio_util::io::ReaderStream;
 
@@ -22,6 +23,9 @@ use crate::staging::{OTHER_DISK, Staged, put, sync_folder};
 
 /// Bytes read from disk at a time.
 const READ_SIZE: usize = 128 * 1024;
+
+/// Counting what is in folders stops here: a disk that is slow or asleep must not hold up a list.
+const COUNT_BUDGET: Duration = Duration::from_millis(300);
 
 /// The shared folders of this machine.
 #[derive(Clone)]
@@ -123,6 +127,31 @@ impl LocalStore {
             }
         }
         Ok(PaginatedResult { items, total })
+    }
+
+    fn count_folder(&self, place: &Place, until: Instant) -> Option<u64> {
+        let mut count = 0;
+        for entry in self.folder(place).ok()?.entries().ok()? {
+            if Instant::now() > until {
+                return None;
+            }
+            if !entry.ok()?.file_name().as_encoded_bytes().starts_with(b".") {
+                count += 1;
+            }
+        }
+        Some(count)
+    }
+
+    fn read_disk(&self, share: &ShareName) -> DomainResult<Disk> {
+        let root = self.root(share)?;
+        let failed = |error| DomainError::internal("storage.disk.failed", error);
+        let id = root.dir_metadata().map_err(failed)?.dev();
+        let usage = fstatvfs(&root).map_err(|error| failed(error.into()))?;
+        Ok(Disk {
+            id,
+            size: usage.f_blocks.saturating_mul(usage.f_frsize),
+            free: usage.f_bavail.saturating_mul(usage.f_frsize),
+        })
     }
 
     fn open_file(&self, place: &Place) -> DomainResult<LocalFile> {
@@ -264,6 +293,22 @@ impl FileStore for LocalStore {
     ) -> DomainResult<PaginatedResult<Entry>> {
         let (store, folder) = (self.clone(), folder.clone());
         blocking(move || store.read_folder(&folder, page)).await
+    }
+
+    async fn count(&self, folders: Vec<Place>) -> Vec<Option<u64>> {
+        let store = self.clone();
+        let unknown = vec![None; folders.len()];
+        let counted = blocking(move || {
+            let until = Instant::now() + COUNT_BUDGET;
+            let count = |folder| store.count_folder(folder, until);
+            Ok(folders.iter().map(count).collect())
+        });
+        counted.await.unwrap_or(unknown)
+    }
+
+    async fn disk(&self, share: &ShareName) -> DomainResult<Option<Disk>> {
+        let (store, share) = (self.clone(), share.clone());
+        blocking(move || store.read_disk(&share).map(Some)).await
     }
 
     async fn open(&self, place: &Place) -> DomainResult<Box<dyn OpenFile>> {

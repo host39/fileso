@@ -402,3 +402,73 @@ async fn a_neighbor_gets_a_link_without_a_ticket() {
         "/api/shares/open/content?path=a.txt"
     );
 }
+
+#[tokio::test]
+async fn searches_counts_and_tells_how_full_the_disks_are() {
+    let server = Server::start().await;
+    for path in ["Trips/Beach Day.mp4", "Trips/notes.txt", "beach.txt"] {
+        let folder = server.disk.path().join("inbox/Trips");
+        std::fs::create_dir_all(folder).expect("folder");
+        server.write(&format!("inbox/{path}"), "x");
+    }
+    let listed = server
+        .owner(Method::GET, "/api/shares/inbox/entries", "")
+        .await;
+    assert_eq!(listed.body["items"][0]["items"], 2, "{}", listed.text);
+    assert_eq!(listed.body["items"][1]["items"], Value::Null);
+
+    let uri = "/api/shares/inbox/search?text=BEACH";
+    let found = server.owner(Method::GET, uri, "").await;
+    let data = &found.body["data"];
+    assert_eq!(data["complete"], true, "{}", found.text);
+    assert_eq!(data["items"][0]["path"], "beach.txt");
+    assert_eq!(data["items"][1]["path"], "Trips/Beach Day.mp4");
+    let below = server
+        .owner(Method::GET, &format!("{uri}&path=Trips"), "")
+        .await;
+    assert_eq!(
+        below.body["data"]["items"].as_array().map(Vec::len),
+        Some(1)
+    );
+    let hidden = send(
+        server.app.clone(),
+        anonymous(Method::GET, uri, NEIGHBOR, LOCAL),
+    )
+    .await;
+    failed(&hidden, StatusCode::NOT_FOUND, "ENTITY_NOT_FOUND");
+
+    let disks = server.owner(Method::GET, "/api/disks", "").await;
+    let shares = &disks.body["items"][0]["shares"];
+    assert_eq!(
+        *shares,
+        json!(["archive", "inbox", "open"]),
+        "{}",
+        disks.text
+    );
+    let own = anonymous(Method::GET, "/api/disks", NEIGHBOR, LOCAL);
+    let own = send(server.app.clone(), own).await;
+    assert_eq!(own.body["items"][0]["shares"], json!(["open"]));
+}
+
+#[tokio::test]
+async fn only_the_owner_sees_how_the_server_is_set_up() {
+    let server = Server::start().await;
+    let seen = server.owner(Method::GET, "/api/server", "").await;
+    let data = &seen.body["data"];
+    assert_eq!(
+        (&data["name"], &data["uploadsKeptDays"]),
+        (&json!("Attic"), &json!(7))
+    );
+    let folder = server.disk.path().join("open").display().to_string();
+    assert_eq!(
+        data["shares"][2],
+        json!({ "name": "open", "access": "read_write", "folder": folder, "networks": ["192.168.1.0/24"] })
+    );
+    let neighbor = anonymous(Method::GET, "/api/server", NEIGHBOR, LOCAL);
+    let neighbor = send(server.app.clone(), neighbor).await;
+    assert_eq!(neighbor.body["data"]["name"], "Attic");
+    assert_eq!(neighbor.body["data"]["shares"], json!([]));
+    let stranger = anonymous(Method::GET, "/api/server", STRANGER, LOCAL);
+    let stranger = send(server.app.clone(), stranger).await;
+    assert_eq!(stranger.status, StatusCode::UNAUTHORIZED);
+}

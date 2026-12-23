@@ -4,6 +4,6 @@ pub mod entities;
 pub mod repositories;
 pub mod services;
 
-pub use crate::domains::devices::entities::{Device, DeviceKey, DeviceName};
+pub use crate::domains::devices::entities::{Device, DeviceKey, DeviceKind, DeviceName};
 pub use crate::domains::devices::repositories::DeviceRepository;
 pub use crate::domains::devices::services::DeviceService;

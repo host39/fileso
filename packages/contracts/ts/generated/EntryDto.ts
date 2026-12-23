@@ -19,6 +19,11 @@ isLink: boolean,
  */
 size: number, 
 /**
+ * How many entries a folder in a list holds, without hidden ones. `null` for anything else,
+ * and when counting would take too long.
+ */
+items: number | null, 
+/**
  * RFC 3339, in UTC.
  */
 modifiedAt: string | null, 

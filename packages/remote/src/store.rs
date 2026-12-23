@@ -5,9 +5,9 @@ use std::time::UNIX_EPOCH;
 use async_trait::async_trait;
 use bytes::Bytes;
 use fileso_core::{
-    ByteStream, Copied, DomainError, DomainResult, Entry, EntryKind, EntryPath, FileStore,
+    ByteStream, Copied, Disk, DomainError, DomainResult, Entry, EntryKind, EntryPath, FileStore,
     OpenFile, OpenPart, PaginatedResult, PaginationOptions, Part, PartStore, Place, Replace,
-    STAGING_PREFIX,
+    STAGING_PREFIX, ShareName,
 };
 use futures_util::{StreamExt, stream};
 use uuid::Uuid;
@@ -251,6 +251,16 @@ impl FileStore for RemoteStore {
             .collect()
             .await;
         Ok(PaginatedResult { items, total })
+    }
+
+    /// Each folder would be a question to the server.
+    async fn count(&self, folders: Vec<Place>) -> Vec<Option<u64>> {
+        vec![None; folders.len()]
+    }
+
+    /// Few servers tell.
+    async fn disk(&self, _share: &ShareName) -> DomainResult<Option<Disk>> {
+        Ok(None)
     }
 
     async fn open(&self, place: &Place) -> DomainResult<Box<dyn OpenFile>> {

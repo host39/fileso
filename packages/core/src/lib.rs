@@ -10,11 +10,13 @@ pub mod ports;
 pub mod shared;
 
 // Devices of the owner
-pub use crate::domains::devices::{Device, DeviceKey, DeviceName, DeviceRepository, DeviceService};
+pub use crate::domains::devices::{
+    Device, DeviceKey, DeviceKind, DeviceName, DeviceRepository, DeviceService,
+};
 // Files in shared folders
 pub use crate::domains::files::{
-    Access, ByteStream, Caller, Copied, Entry, EntryKind, EntryPath, FileService, FileStore,
-    OpenFile, Place, Replace, STAGING_PREFIX, Share, ShareName,
+    Access, ByteStream, Caller, Copied, Disk, Entry, EntryKind, EntryPath, FileService, FileStore,
+    Found, OpenFile, Place, Replace, STAGING_PREFIX, Share, ShareName, SharedDisk,
 };
 // Resumable uploads
 pub use crate::domains::uploads::{

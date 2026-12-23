@@ -7,10 +7,14 @@ use jiff::Timestamp;
 pub fn share_dto(share: &Share) -> ShareDto {
     ShareDto {
         name: share.name.to_string(),
-        access: match share.access {
-            Access::ReadOnly => ShareAccess::ReadOnly,
-            Access::ReadWrite => ShareAccess::ReadWrite,
-        },
+        access: share_access(share.access),
+    }
+}
+
+pub fn share_access(access: Access) -> ShareAccess {
+    match access {
+        Access::ReadOnly => ShareAccess::ReadOnly,
+        Access::ReadWrite => ShareAccess::ReadWrite,
     }
 }
 
@@ -25,6 +29,7 @@ pub fn entry_dto(entry: &Entry) -> EntryDto {
         },
         is_link: entry.is_link,
         size: entry.size,
+        items: None,
         modified_at: entry.modified.and_then(rfc3339),
         revision: entry.revision.clone(),
     }

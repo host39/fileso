@@ -6,8 +6,8 @@ use std::sync::Arc;
 
 use axum::http::Method;
 use fileso_contracts::{
-    DetailsResponse, RegisterDeviceRequest, RegisteredDevice, ShareAccess, SharedFolder, Sharing,
-    SharingStatus,
+    DetailsResponse, DeviceKind, RegisterDeviceRequest, RegisteredDevice, ShareAccess,
+    SharedFolder, Sharing, SharingStatus,
 };
 use fileso_core::{
     Access, DeviceKey, DomainError, DomainResult, EntryPath, FileService, Share, ShareName,
@@ -259,6 +259,7 @@ impl SharingService {
         let (address, _, server) = self.connections.fileso(&connection).await?;
         let request = RegisterDeviceRequest {
             name: name.to_owned(),
+            kind: DeviceKind::Phone,
         };
         let answer: DetailsResponse<RegisteredDevice> = server
             .call(Method::POST, "/api/devices", Some(&request))

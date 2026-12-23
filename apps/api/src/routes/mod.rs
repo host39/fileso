@@ -5,6 +5,7 @@ pub mod devices;
 pub mod docs;
 pub mod downloads;
 pub mod health;
+pub mod server;
 pub mod web;
 
 use axum::middleware::{from_fn, from_fn_with_state};
@@ -45,6 +46,7 @@ pub fn router(auth: &RsAuth, files_gate: Gate, files: FilesState) -> OpenApiRout
         .merge(
             devices::router()
                 .merge(downloads::router())
+                .merge(server::router())
                 .layer(from_fn(deadline)),
         )
         .merge(devices::files())

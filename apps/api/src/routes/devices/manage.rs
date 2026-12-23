@@ -4,10 +4,10 @@ use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
 use fileso_contracts::{
-    DetailsResponse, DeviceDto, ErrorResponse, ListResponse, RegisterDeviceRequest,
-    RegisteredDevice,
+    DetailsResponse, DeviceDto, DeviceKind as Kind, ErrorResponse, ListResponse,
+    RegisterDeviceRequest, RegisteredDevice,
 };
-use fileso_core::{Device, DeviceName};
+use fileso_core::{Device, DeviceKind, DeviceName};
 use fileso_middleware::{FileCaller, HttpError, JsonBody, PathParams};
 use jiff::Timestamp;
 
@@ -18,6 +18,12 @@ fn device_dto(device: &Device, online: bool) -> DeviceDto {
     DeviceDto {
         id: device.id.to_string(),
         name: device.name.to_string(),
+        kind: match device.kind {
+            DeviceKind::Desktop => Kind::Desktop,
+            DeviceKind::Laptop => Kind::Laptop,
+            DeviceKind::Phone => Kind::Phone,
+            DeviceKind::Server => Kind::Server,
+        },
         online,
         created_at: rfc3339(device.created_at),
         seen_at: device.seen_at.map(rfc3339),
@@ -74,7 +80,13 @@ pub async fn register(
     JsonBody(input): JsonBody<RegisterDeviceRequest>,
 ) -> Result<(StatusCode, Json<DetailsResponse<RegisteredDevice>>), HttpError> {
     let name = DeviceName::parse(&input.name)?;
-    let (device, key) = state.devices.register(caller, name).await?;
+    let kind = match input.kind {
+        Kind::Desktop => DeviceKind::Desktop,
+        Kind::Laptop => DeviceKind::Laptop,
+        Kind::Phone => DeviceKind::Phone,
+        Kind::Server => DeviceKind::Server,
+    };
+    let (device, key) = state.devices.register(caller, name, kind).await?;
     let data = RegisteredDevice {
         device: device_dto(&device, false),
         key: key.reveal().to_owned(),

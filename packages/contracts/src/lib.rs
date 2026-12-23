@@ -15,6 +15,7 @@ pub mod error;
 pub mod files;
 pub mod health;
 pub mod library;
+pub mod server;
 pub mod transfers;
 pub mod uploads;
 
@@ -22,16 +23,17 @@ pub use crate::connections::{
     ConnectionDto, ConnectionKind, ConnectionRequest, PasswordRequest, SharedFolder, Sharing,
     SharingStatus,
 };
-pub use crate::devices::{DeviceDto, RegisterDeviceRequest, RegisteredDevice};
+pub use crate::devices::{DeviceDto, DeviceKind, RegisterDeviceRequest, RegisteredDevice};
 pub use crate::downloads::{DownloadLink, DownloadRequest};
 pub use crate::envelopes::{DetailsResponse, ListResponse};
 pub use crate::error::ErrorResponse;
 pub use crate::files::{
-    CopyResult, CreateFolderRequest, EntryDto, EntryType, PlaceDto, ShareAccess, ShareDto,
-    TransferRequest,
+    CopyResult, CreateFolderRequest, DiskDto, EntryDto, EntryType, PlaceDto, SearchResult,
+    ShareAccess, ShareDto, TransferRequest,
 };
 pub use crate::health::{HealthResponse, ReadyResponse};
 pub use crate::library::{FoundEntry, Group, GroupSummary, StorageDto};
+pub use crate::server::{ServerDto, ServerShareDto};
 pub use crate::transfers::{
     LocationDto, SettleTransferRequest, StartTransferRequest, TransferDto, TransferState,
 };

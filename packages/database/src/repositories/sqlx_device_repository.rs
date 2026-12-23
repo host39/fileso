@@ -1,7 +1,7 @@
 use std::time::SystemTime;
 
 use async_trait::async_trait;
-use fileso_core::{Device, DeviceName, DeviceRepository, DomainError, DomainResult};
+use fileso_core::{Device, DeviceKind, DeviceName, DeviceRepository, DomainError, DomainResult};
 use sqlx::FromRow;
 use uuid::Uuid;
 
@@ -24,6 +24,7 @@ struct DeviceRow {
     seen_at: Option<f64>,
     id: Uuid,
     name: String,
+    kind: String,
 }
 
 /// The columns of [`DeviceRow`]. A macro, because sqlx takes only literals as queries.
@@ -31,7 +32,7 @@ macro_rules! select {
     ($rest:literal) => {
         concat!(
             "SELECT extract(epoch FROM created_at)::double precision AS created_at, ",
-            "extract(epoch FROM seen_at)::double precision AS seen_at, id, name FROM devices ",
+            "extract(epoch FROM seen_at)::double precision AS seen_at, id, name, kind FROM devices ",
             $rest
         )
     };
@@ -44,9 +45,32 @@ impl TryFrom<DeviceRow> for Device {
         Ok(Self {
             id: row.id,
             name: DeviceName::parse(&row.name)?,
+            kind: parse_kind(&row.kind)?,
             created_at: time(row.created_at),
             seen_at: row.seen_at.map(time),
         })
+    }
+}
+
+fn kind_name(kind: DeviceKind) -> &'static str {
+    match kind {
+        DeviceKind::Desktop => "desktop",
+        DeviceKind::Laptop => "laptop",
+        DeviceKind::Phone => "phone",
+        DeviceKind::Server => "server",
+    }
+}
+
+fn parse_kind(name: &str) -> DomainResult<DeviceKind> {
+    match name {
+        "desktop" => Ok(DeviceKind::Desktop),
+        "laptop" => Ok(DeviceKind::Laptop),
+        "phone" => Ok(DeviceKind::Phone),
+        "server" => Ok(DeviceKind::Server),
+        _ => Err(DomainError::internal(
+            "database.devices.kind.unknown",
+            name.to_owned(),
+        )),
     }
 }
 
@@ -58,13 +82,14 @@ fn failed(operation: &str, error: sqlx::Error) -> DomainError {
 impl DeviceRepository for SqlxDeviceRepository {
     async fn create(&self, device: &Device, key_digest: [u8; 32]) -> DomainResult<()> {
         sqlx::query(
-            "INSERT INTO devices (created_at, seen_at, id, name, key_digest) \
-             VALUES (to_timestamp($1), to_timestamp($2), $3, $4, $5)",
+            "INSERT INTO devices (created_at, seen_at, id, name, kind, key_digest) \
+             VALUES (to_timestamp($1), to_timestamp($2), $3, $4, $5, $6)",
         )
         .bind(seconds(device.created_at))
         .bind(device.seen_at.map(seconds))
         .bind(device.id)
         .bind(device.name.as_str())
+        .bind(kind_name(device.kind))
         .bind(key_digest.as_slice())
         .execute(&self.pool)
         .await
@@ -130,6 +155,7 @@ mod tests {
         let mut device = Device {
             id: Uuid::new_v4(),
             name: DeviceName::parse("Laptop")?,
+            kind: DeviceKind::Laptop,
             created_at: now,
             seen_at: None,
         };

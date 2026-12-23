@@ -36,7 +36,7 @@ impl Drop for Device {
 
 impl Device {
     async fn register(server: &Server, name: &str) -> Self {
-        let body = json!({ "name": name }).to_string();
+        let body = json!({ "name": name, "kind": "laptop" }).to_string();
         let answer = server.owner(Method::POST, "/api/devices", body).await;
         assert_eq!(answer.status, StatusCode::CREATED, "{}", answer.text);
         let data = &answer.body["data"];

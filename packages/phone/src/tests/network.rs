@@ -57,7 +57,7 @@ async fn server() -> Server {
     };
     let (routes, _) = quick().merge(transfers()).split_for_parts();
     let registered = json!({ "data": {
-        "device": { "id": "5f0c7a52-7a39-4a43-9a43-0f2f1c1d5a11", "name": "Phone", "online": false,
+        "device": { "id": "5f0c7a52-7a39-4a43-9a43-0f2f1c1d5a11", "name": "Phone", "kind": "phone", "online": false,
             "createdAt": "2026-01-01T00:00:00Z", "seenAt": null },
         "key": fileso_core::DeviceKey::generate().expect("key").reveal(),
     } });
