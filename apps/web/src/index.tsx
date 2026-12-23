@@ -3,9 +3,11 @@ import { queryClient, refreshFolder } from "@web/api/queries";
 import { followOtherTabs } from "@web/auth/token";
 import { ErrorBoundary } from "@web/components/Error/ErrorBoundary";
 import { Notices } from "@web/components/Notices";
+import { UpdateNotice } from "@web/components/UpdateNotice/UpdateNotice";
 import { parent } from "@web/files/place";
 import { isApp } from "@web/phone/bridge";
 import { PhoneApp } from "@web/phone/PhoneApp";
+import { startPwa } from "@web/pwa/release";
 import { AppRouter } from "@web/routes";
 import { applyAppearance } from "@web/state/settings";
 import { guardClosing, onArrival } from "@web/transfers/queue";
@@ -32,8 +34,11 @@ if (container) {
             {isApp ? <PhoneApp /> : <AppRouter />}
             <Notices />
           </ErrorBoundary>
+          <UpdateNotice />
         </BrowserRouter>
       </QueryClientProvider>
     </React.StrictMode>
   );
 }
+
+startPwa();
