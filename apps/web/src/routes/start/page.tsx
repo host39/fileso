@@ -29,7 +29,7 @@ const StartPage: FC = () => {
           ? "Looking for shares."
           : (shares.error?.message ??
             (user
-              ? "List the folders to share in the server's shares file and restart the server. You can also add a device under Devices."
+              ? "List the folders to share in the server's shares file and restart the server. You can also add a device under Manage Devices."
               : "Sign in to see more."))}
       </p>
     </section>

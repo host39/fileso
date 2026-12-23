@@ -4,7 +4,7 @@ import { createFolder } from "@web/api/routes/files";
 import Button from "@web/components/Button/Button";
 import { FormError } from "@web/components/Dialog/ConfirmDialog";
 import { Dialog } from "@web/components/Dialog/Dialog";
-import { child, type Place } from "@web/files/place";
+import { child, label, type Place } from "@web/files/place";
 import { type FC, type FormEvent, useId, useState } from "react";
 
 type NewFolderDialogProps = {
@@ -41,7 +41,9 @@ export const NewFolderDialog: FC<NewFolderDialogProps> = ({ folder, onClose, onC
       onClose={onClose}
       footer={
         <>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="bare" onClick={onClose}>
+            Cancel
+          </Button>
           <Button type="submit" form={form} variant="main">
             Create
           </Button>
@@ -49,8 +51,9 @@ export const NewFolderDialog: FC<NewFolderDialogProps> = ({ folder, onClose, onC
       }
     >
       <form id={form} onSubmit={submit}>
+        <p className="hint mb-4">In {label(folder)}</p>
         <label>
-          <span className="field-label">Name</span>
+          <span className="field-label">Folder Name</span>
           <input required name="name" maxLength={255} autoComplete="off" className="field" />
         </label>
         <FormError message={error} />

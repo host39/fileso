@@ -1,30 +1,34 @@
 import type { EntryDto, ShareAccess } from "@fileso/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { describe } from "@web/api/client";
-import { folderQuery, refreshFolder } from "@web/api/queries";
+import { disksQuery, folderQuery, refreshFolder } from "@web/api/queries";
 import { deleteEntry, fetchLink } from "@web/api/routes/files";
 import Button from "@web/components/Button/Button";
 import { ConfirmDialog } from "@web/components/Dialog/ConfirmDialog";
-import { Icon } from "@web/components/Icon/Icon";
+import { useNewButton } from "@web/components/Shell/commands";
 import { count, formatSize } from "@web/files/format";
 import { kindOf } from "@web/files/kinds";
-import { child, folderUrl, nameOf, type Place, parent } from "@web/files/place";
+import { child, folderUrl, type Place, parent, shareTitle, titleOf } from "@web/files/place";
 import { arrange, PLAIN_VIEW, type View } from "@web/files/view";
 import { ConflictDialog } from "@web/routes/files/ConflictDialog";
 import { Details } from "@web/routes/files/Details";
 import { DropZone } from "@web/routes/files/DropZone";
 import { EntryList } from "@web/routes/files/EntryList";
+import { entryMenu } from "@web/routes/files/entryMenu";
 import { Filters } from "@web/routes/files/Filters";
+import { Header } from "@web/routes/files/Header";
+import { passOn, takeOver } from "@web/routes/files/handover";
 import { type FolderActions, useFolderKeys } from "@web/routes/files/keys";
 import { NewFolderDialog } from "@web/routes/files/NewFolderDialog";
-import { Toolbar } from "@web/routes/files/Toolbar";
+import { RenameDialog } from "@web/routes/files/RenameDialog";
+import { SelectionBar } from "@web/routes/files/SelectionBar";
 import { Viewer } from "@web/routes/files/Viewer";
 import { notify } from "@web/state/notices";
-import { getSettings } from "@web/state/settings";
+import { changeSettings, getSettings, useSettings } from "@web/state/settings";
 import { type Choice, conflicts, filesOf, type Item, putInto } from "@web/transfers/add";
 import { copyItems, useClipboard } from "@web/transfers/clipboard";
-import { type FC, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { type FC, useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 
 type FolderProps = {
   place: Place;
@@ -32,24 +36,32 @@ type FolderProps = {
   machine: string;
   access: ShareAccess;
   isAccessKnown: boolean;
+  /** Another share of the same machine that takes files. */
+  writableShare: string | null;
 };
 
 const NOTHING: readonly EntryDto[] = [];
 
 type Open =
   | { dialog: "new folder" }
+  | { dialog: "rename"; entry: EntryDto }
   | { dialog: "delete"; entries: EntryDto[] }
   | { dialog: "conflict"; items: Item[]; clashing: Item[] }
   | { dialog: "view"; entry: EntryDto };
 
-export const Folder: FC<FolderProps> = ({ place, machine, access, isAccessKnown }) => {
+export const Folder: FC<FolderProps> = (props) => {
+  const { place, machine, access, isAccessKnown, writableShare } = props;
   const navigate = useNavigate();
+  const { state } = useLocation();
+  const settings = useSettings();
   const { data: entries = NOTHING, error, isPending, refetch } = useQuery(folderQuery(place));
   const [view, setView] = useState<View>(PLAIN_VIEW);
-  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
+  const [picked, setPicked] = useState<ReadonlySet<string>>(
+    // A file that was found with the search.
+    new Set(typeof state?.pick === "string" ? [state.pick] : [])
+  );
   const [open, setOpen] = useState<Open | null>(null);
   const chooser = useRef<HTMLInputElement>(null);
-  const finder = useRef<HTMLInputElement>(null);
   const clipboard = useClipboard();
 
   const shown = useMemo(() => arrange(entries, view, Date.now()), [entries, view]);
@@ -67,14 +79,26 @@ export const Folder: FC<FolderProps> = ({ place, machine, access, isAccessKnown 
     void refreshFolder(place);
   };
 
+  /** Says why nothing was uploaded, and offers a share that takes the files. */
+  const refuse = (items: Item[]) => {
+    const other = writableShare && { ...place, share: writableShare, path: "" };
+    const goThere = other
+      ? {
+          label: `Upload To ${titleOf(other)}`,
+          run: () => {
+            passOn(other, items);
+            navigate(folderUrl(other));
+          },
+        }
+      : undefined;
+    const text = `${shareTitle(place.share)} is read only, so nothing changed.`;
+    notify("warning", "Upload Blocked", text, goThere);
+  };
+
   const receive = (items: Item[]) => {
     if (items.length === 0) return;
     if (!canWrite) {
-      notify(
-        "warning",
-        "Upload Blocked",
-        `${place.share} is read only. Nothing was uploaded and nothing changed.`
-      );
+      refuse(items);
       return;
     }
     const clashing = conflicts(items, place, entries);
@@ -91,23 +115,27 @@ export const Folder: FC<FolderProps> = ({ place, machine, access, isAccessKnown 
     else if (entry.kind === "file") void download(place, [entry]);
   };
 
+  const copy = (wanted: EntryDto[]) => {
+    if (wanted.length === 0) return;
+    copyItems(
+      wanted.map((entry) => ({
+        type: "entry",
+        name: entry.name,
+        entry,
+        place: child(place, entry.name),
+      }))
+    );
+    notify("info", `Copied ${count(wanted.length, "Item")}`, "open a folder and paste.");
+  };
+
   const actions: FolderActions = {
     up: () => navigate(folderUrl(parent(place) ?? place)),
-    find: () => finder.current?.focus(),
     open: () => only && openEntry(only),
-    copy: () => {
-      if (selected.length === 0) return;
-      copyItems(
-        selected.map((entry) => ({
-          type: "entry",
-          name: entry.name,
-          entry,
-          place: child(place, entry.name),
-        }))
-      );
-      notify("info", `Copied ${count(selected.length, "Item")}`, "Open a folder and paste.");
-    },
+    copy: () => copy(selected),
     paste: () => receive([...clipboard]),
+    rename: () => {
+      if (canWrite && only) setOpen({ dialog: "rename", entry: only });
+    },
     delete: () => {
       if (canWrite && selected.length > 0) setOpen({ dialog: "delete", entries: selected });
     },
@@ -123,6 +151,29 @@ export const Folder: FC<FolderProps> = ({ place, machine, access, isAccessKnown 
     },
   };
   useFolderKeys(actions);
+  useNewButton(canWrite, actions);
+  const receiveLatest = useRef(receive);
+  useEffect(() => {
+    receiveLatest.current = receive;
+  });
+
+  const isReady = !isPending && isAccessKnown;
+  useEffect(() => {
+    if (isReady) receiveLatest.current(takeOver(place));
+  }, [isReady, place]);
+
+  const menuFor = (entry: EntryDto) =>
+    entryMenu(entry, canWrite, {
+      open: () => openEntry(entry),
+      download: () => void download(place, [entry]),
+      copy: () => copy([entry]),
+      rename: () => setOpen({ dialog: "rename", entry }),
+      details: () => {
+        setPicked(new Set([entry.name]));
+        changeSettings({ showDetails: true });
+      },
+      delete: () => setOpen({ dialog: "delete", entries: [entry] }),
+    });
 
   const removeAll = async (doomed: EntryDto[]) => {
     try {
@@ -133,61 +184,62 @@ export const Folder: FC<FolderProps> = ({ place, machine, access, isAccessKnown 
     }
   };
 
-  const hasFiles = selected.some((entry) => entry.kind === "file");
-
   return (
     <DropZone
-      label={canWrite ? `Upload to ${nameOf(place)}` : `${place.share} is read only`}
+      label={canWrite ? `Upload To ${titleOf(place)}` : `${shareTitle(place.share)} Is Read Only`}
       onDrop={receive}
     >
-      <Toolbar
+      <Header
         place={place}
-        machine={machine}
+        machine={place.device === null ? null : machine}
         access={isAccessKnown ? access : null}
         canPaste={clipboard.length > 0}
         actions={actions}
       />
-      {isAccessKnown && !canWrite && <ReadOnlyNote share={place.share} />}
-      <Filters view={view} onChange={setView} finder={finder} />
-      {selected.length > 0 && (
-        <SelectionBar
-          size={selected.length}
-          hasFiles={hasFiles}
-          canWrite={canWrite}
-          actions={actions}
-        />
+      {selected.length > 0 ? (
+        <SelectionBar selected={selected} canWrite={canWrite} actions={actions} />
+      ) : (
+        <Filters view={view} onChange={setView} />
       )}
 
-      <div className="flex min-h-0 flex-1 bg-panel">
-        <div className="min-w-0 flex-1 overflow-y-auto">
-          {error ? (
-            <Failure error={error} onRetry={() => void refetch()} />
-          ) : shown.length > 0 ? (
-            <EntryList
-              folder={place}
-              entries={shown}
-              picked={picked}
-              onPick={setPicked}
-              onOpen={openEntry}
-            />
-          ) : (
-            <p className="hint p-10 text-center">
-              {emptyText(isPending, entries.length, canWrite)}
-            </p>
+      <div className="flex min-h-0 flex-1 pt-1">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            {error ? (
+              <Failure error={error} onRetry={() => void refetch()} />
+            ) : shown.length > 0 ? (
+              <EntryList
+                folder={place}
+                entries={shown}
+                picked={picked}
+                order={view}
+                onOrder={setView}
+                onPick={setPicked}
+                onOpen={openEntry}
+                menuFor={menuFor}
+              />
+            ) : (
+              <p role="status" className="hint p-10 text-center">
+                {emptyText(isPending, entries.length, canWrite)}
+              </p>
+            )}
+          </div>
+          {settings.view === "list" && (
+            <StatusLine all={entries.length} shown={shown.length} place={place} />
           )}
         </div>
-        {only && (
+        {settings.showDetails && (
           <Details
-            key={only.name}
-            entry={only}
-            place={child(place, only.name)}
+            key={only?.name}
+            entry={only ?? null}
+            place={only ? child(place, only.name) : place}
+            machine={machine}
             access={access}
-            onOpen={() => openEntry(only)}
+            onOpen={() => only && openEntry(only)}
             onDownload={actions.download}
           />
         )}
       </div>
-      <StatusLine all={entries.length} shown={shown.length} selected={selected} />
 
       <input
         ref={chooser}
@@ -206,6 +258,16 @@ export const Folder: FC<FolderProps> = ({ place, machine, access, isAccessKnown 
           folder={place}
           onClose={close}
           onCreated={(name) => setPicked(new Set([name]))}
+        />
+      )}
+      {open?.dialog === "rename" && (
+        <RenameDialog
+          place={child(place, open.entry.name)}
+          onClose={close}
+          onRenamed={(name) => {
+            void refreshFolder(place);
+            setPicked(new Set([name]));
+          }}
         />
       )}
       {open?.dialog === "delete" && (
@@ -278,41 +340,6 @@ async function download(place: Place, wanted: EntryDto[]): Promise<void> {
   }
 }
 
-type SelectionBarProps = {
-  size: number;
-  hasFiles: boolean;
-  canWrite: boolean;
-  actions: FolderActions;
-};
-
-const SelectionBar: FC<SelectionBarProps> = ({ size, hasFiles, canWrite, actions }) => (
-  <div className="flex flex-wrap items-center gap-1.5 border-b border-line bg-accent-faint px-4 py-1.5">
-    <b className="mr-1.5 font-semibold">{size} Selected</b>
-    <Button icon="download" disabled={!hasFiles} onClick={actions.download}>
-      Download
-    </Button>
-    <Button icon="copy" onClick={actions.copy}>
-      Copy
-    </Button>
-    <Button icon="delete" variant="danger" disabled={!canWrite} onClick={actions.delete}>
-      Delete
-    </Button>
-    <Button variant="bare" className="ml-auto" onClick={actions.clear}>
-      Clear Selection
-    </Button>
-  </div>
-);
-
-const ReadOnlyNote: FC<{ share: string }> = ({ share }) => (
-  <p className="flex items-center gap-2.5 border-b border-line bg-warn-soft px-4 py-2 text-warn">
-    <Icon name="lock" size={14} />
-    <span>
-      <b className="font-semibold">{share} is read only.</b> You can open, download and copy from
-      it, but nothing here can be changed or deleted.
-    </span>
-  </p>
-);
-
 const Failure: FC<{ error: Error; onRetry: () => void }> = ({ error, onRetry }) => (
   <div className="p-8 text-center">
     <h2 className="text-base font-semibold">This Folder Did Not Open</h2>
@@ -323,15 +350,15 @@ const Failure: FC<{ error: Error; onRetry: () => void }> = ({ error, onRetry }) 
   </div>
 );
 
-type StatusLineProps = { all: number; shown: number; selected: EntryDto[] };
+type StatusLineProps = { all: number; shown: number; place: Place };
 
-const StatusLine: FC<StatusLineProps> = ({ all, shown, selected }) => {
-  const total = selected.reduce((sum, entry) => sum + entry.size, 0);
+const StatusLine: FC<StatusLineProps> = ({ all, shown, place }) => {
+  const { data: disks } = useQuery(disksQuery(place.device));
+  const disk = disks?.find(({ shares }) => shares.includes(place.share));
   return (
-    <p className="border-t border-line bg-panel-hover px-4 py-1 text-xs text-ink-soft">
-      {shown === all ? count(all, "item") : `${shown} of ${count(all, "item")}`}
-      {selected.length > 0 && `, ${selected.length} selected`}
-      {total > 0 && ` (${formatSize(total)})`}
+    <p className="hint flex h-10 flex-none items-center justify-between px-6 text-[13px]">
+      <span>{shown === all ? count(all, "Item") : `${shown} of ${count(all, "Item")}`}</span>
+      {disk && <span>{formatSize(disk.free)} Free</span>}
     </p>
   );
 };

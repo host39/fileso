@@ -1,144 +1,189 @@
-import type { DeviceDto } from "@fileso/contracts";
+import type { DeviceDto, ShareDto } from "@fileso/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { describe } from "@web/api/client";
-import { queryClient, sharesQuery, useDevices } from "@web/api/queries";
+import { queryClient, serverQuery, sharesQuery, useDevices } from "@web/api/queries";
 import { removeDevice } from "@web/api/routes/devices";
-import { AccessPill } from "@web/components/AccessPill";
 import Button from "@web/components/Button/Button";
 import { ConfirmDialog } from "@web/components/Dialog/ConfirmDialog";
-import { Icon } from "@web/components/Icon/Icon";
+import { Icon, type IconName } from "@web/components/Icon/Icon";
 import { PageTitle } from "@web/components/Layout/PageTitle";
 import { OnlinePill } from "@web/components/OnlinePill";
+import { Info } from "@web/components/Popup/Info";
+import { Menu } from "@web/components/Popup/Menu";
 import { useShell } from "@web/components/Shell/context";
 import { formatMoment } from "@web/files/format";
-import { folderUrl } from "@web/files/place";
+import { folderUrl, shareTitle } from "@web/files/place";
 import { AddDeviceDialog } from "@web/routes/devices/AddDeviceDialog";
+import { KIND_NAMES } from "@web/routes/devices/kinds";
 import path from "@web/routes/path";
-import { type FC, useState } from "react";
+import { type FC, type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
 const DevicesPage: FC = () => {
   const { user } = useShell();
   const { device: id } = useParams();
   const { data: devices, error } = useDevices(user !== null);
+  const server = useQuery(serverQuery);
+  const shares = useQuery(sharesQuery(null));
   const [isAdding, setAdding] = useState(false);
   const chosen = devices?.find((device) => device.id === id);
 
   return (
-    <>
+    <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-28">
       <PageTitle page={chosen?.name ?? "Devices"} />
-      <header className="page-head">
-        <div>
-          <h1 className="page-title">My Devices</h1>
-          <p className="hint mt-1">Each device offers only the folders chosen on it.</p>
-        </div>
-        <Button icon="plus" variant="main" disabled={!user} onClick={() => setAdding(true)}>
+      <header className="flex flex-wrap items-center gap-1 py-4.5">
+        <h1 className="page-title">Manage Devices</h1>
+        <Info text="Add a computer to reach chosen folders on it from anywhere, without opening a port at home. The folders are chosen on the device itself." />
+        <Button
+          icon="plus"
+          variant="main"
+          className="ml-auto"
+          disabled={!user}
+          onClick={() => setAdding(true)}
+        >
           Add Device
         </Button>
       </header>
-      <div className="flex flex-wrap items-start gap-4 p-4 sm:p-6">
-        <div className="card min-w-0 flex-[999_1_480px] overflow-hidden">
-          {error || !user ? (
-            <p className="hint p-6">{error ? describe(error) : "Sign in to use your devices."}</p>
-          ) : devices?.length === 0 ? (
-            <p className="hint p-6">
-              No devices yet. Add a computer to reach chosen folders on it from anywhere, without
-              opening a port at home.
-            </p>
-          ) : (
-            <table className="w-full border-collapse">
-              <thead>
-                <tr>
-                  <th className="cell-head">Device</th>
-                  <th className="cell-head">Status</th>
-                  <th className="cell-head hidden sm:table-cell">Last Seen</th>
-                </tr>
-              </thead>
-              <tbody>
-                {devices?.map((device) => (
-                  <DeviceRow key={device.id} device={device} isChosen={device.id === id} />
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
-        {chosen && <DeviceCard key={chosen.id} device={chosen} />}
-      </div>
+      {(error || !user) && (
+        <p role="status" className="hint pb-4">
+          {error ? describe(error) : "Sign in to use your devices."}
+        </p>
+      )}
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] gap-4">
+        <Card
+          icon="server"
+          name={server.data?.name ?? "This Server"}
+          detail="Server · Now"
+          isOnline
+        >
+          <Shares device={null} shares={shares.data ?? []} />
+        </Card>
+        {devices?.map((device) => (
+          <DeviceCard key={device.id} device={device} isChosen={device.id === id} />
+        ))}
+      </ul>
       {isAdding && <AddDeviceDialog onClose={() => setAdding(false)} />}
-    </>
+    </div>
   );
 };
 
-const DeviceRow: FC<{ device: DeviceDto; isChosen: boolean }> = ({ device, isChosen }) => (
-  <tr className={isChosen ? "bg-accent-soft" : "hover:bg-panel-soft"}>
-    <td className="cell">
-      <Link
-        to={path.device(device.id)}
-        aria-current={isChosen ? "page" : undefined}
-        className="flex items-center gap-2 font-medium hover:underline"
-      >
-        <Icon name="device" />
-        <span className="wrap-anywhere">{device.name}</span>
-      </Link>
-    </td>
-    <td className="cell">
-      <OnlinePill isOnline={device.online} />
-    </td>
-    <td className="cell hint hidden sm:table-cell">{lastSeen(device)}</td>
-  </tr>
-);
+type CardProps = {
+  icon: IconName;
+  name: string;
+  detail: string;
+  isOnline: boolean;
+  isChosen?: boolean;
+  menu?: ReactNode;
+  children: ReactNode;
+};
 
-function lastSeen({ online, seenAt }: DeviceDto): string {
-  if (online) return "Now";
-  return seenAt ? formatMoment(seenAt) : "Never connected";
-}
+const Card: FC<CardProps> = ({ icon, name, detail, isOnline, isChosen, menu, children }) => {
+  const card = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (isChosen) card.current?.scrollIntoView({ block: "nearest" });
+  }, [isChosen]);
+  return (
+    <li
+      ref={card}
+      aria-label={name}
+      aria-current={isChosen || undefined}
+      className="card flex flex-col gap-3 p-4 aria-current:border-accent"
+    >
+      <div className="flex items-center gap-3">
+        <span className="flex size-11 flex-none items-center justify-center rounded-xl bg-panel">
+          <Icon name={icon} size={20} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-base font-medium">{name}</h2>
+          <p className="hint truncate text-[13px]">{detail}</p>
+        </div>
+        {menu}
+      </div>
+      <div>
+        <OnlinePill isOnline={isOnline} />
+      </div>
+      {children}
+    </li>
+  );
+};
 
-const DeviceCard: FC<{ device: DeviceDto }> = ({ device }) => {
+type SharesProps = { device: string | null; shares: ShareDto[] };
+
+const Shares: FC<SharesProps> = ({ device, shares }) =>
+  shares.length === 0 ? (
+    <p className="hint text-[13px]">No shared folders yet.</p>
+  ) : (
+    <ul className="flex flex-wrap gap-1.5">
+      {shares.map(({ name, access }) => (
+        <li key={name} className="min-w-0">
+          <Link
+            to={folderUrl({ device, share: name, path: "" })}
+            className={`pill h-6 max-w-full hover:underline ${access === "read_only" ? "pill-locked" : "pill-on"}`}
+          >
+            <Icon name="folder" size={12} />
+            <span className="truncate">
+              {shareTitle(name)}
+              {access === "read_only" && " · Read Only"}
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+
+type DeviceCardProps = { device: DeviceDto; isChosen: boolean };
+
+const DeviceCard: FC<DeviceCardProps> = ({ device, isChosen }) => {
+  const { id, name, kind, online, seenAt } = device;
   const navigate = useNavigate();
   const [isRemoving, setRemoving] = useState(false);
-  const shares = useQuery({ ...sharesQuery(device.id), enabled: device.online });
+  const shares = useQuery({ ...sharesQuery(id), enabled: online });
+  const seen = online ? "Now" : seenAt ? formatMoment(seenAt) : "Never connected";
 
   const remove = async () => {
-    await removeDevice(device.id);
-    navigate(path.devices, { replace: true });
+    await removeDevice(id);
+    if (isChosen) navigate(path.devices, { replace: true });
     await queryClient.invalidateQueries({ queryKey: ["devices"] });
   };
 
   return (
-    <section aria-label={device.name} className="card min-w-0 flex-[1_1_300px] p-4">
-      <h2 className="text-base font-semibold wrap-anywhere">{device.name}</h2>
-      <p className="hint">
-        {device.online ? "Online now" : `Offline. Last seen: ${lastSeen(device)}`}
-      </p>
-      <h3 className="mt-4 mb-1.5 font-semibold">Shared Folders</h3>
-      {!device.online ? (
-        <p className="hint">You can open them when the device is online.</p>
-      ) : shares.error ? (
-        <p className="hint">{describe(shares.error)}</p>
+    <Card
+      icon={kind}
+      name={name}
+      detail={`${KIND_NAMES[kind]} · ${seen}`}
+      isOnline={online}
+      isChosen={isChosen}
+      menu={
+        <Menu
+          label={`Actions for ${name}`}
+          className="btn-icon"
+          items={[
+            {
+              label: "Remove Device",
+              icon: "delete",
+              isDanger: true,
+              run: () => setRemoving(true),
+            },
+          ]}
+        >
+          <Icon name="more" />
+        </Menu>
+      }
+    >
+      {shares.data ? (
+        <Shares device={id} shares={shares.data} />
       ) : (
-        <ul>
-          {shares.data?.map(({ name, access }) => (
-            <li key={name} className="flex items-center gap-2 border-t border-line py-2">
-              <Icon name="folder" className="text-folder" />
-              <Link
-                to={folderUrl({ device: device.id, share: name, path: "" })}
-                className="min-w-0 flex-1 truncate font-medium hover:underline"
-              >
-                {name}
-              </Link>
-              <AccessPill access={access} />
-            </li>
-          ))}
-          {shares.data?.length === 0 && <li className="hint">None yet.</li>}
-        </ul>
+        <p className="hint text-[13px]">
+          {shares.error
+            ? describe(shares.error)
+            : online
+              ? "Asking for its folders."
+              : "Its folders open when it is online."}
+        </p>
       )}
-      <p className="hint my-3">Folders are chosen on {device.name} itself.</p>
-      <Button icon="close" variant="danger" onClick={() => setRemoving(true)}>
-        Remove Device
-      </Button>
       {isRemoving && (
         <ConfirmDialog
-          title={`Remove ${device.name}`}
+          title={`Remove ${name}`}
           action="Remove"
           onClose={() => setRemoving(false)}
           onConfirm={remove}
@@ -149,7 +194,7 @@ const DeviceCard: FC<{ device: DeviceDto }> = ({ device }) => {
           </p>
         </ConfirmDialog>
       )}
-    </section>
+    </Card>
   );
 };
 

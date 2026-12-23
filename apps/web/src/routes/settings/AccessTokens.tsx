@@ -8,6 +8,7 @@ import { ConfirmDialog, FormError } from "@web/components/Dialog/ConfirmDialog";
 import { Dialog } from "@web/components/Dialog/Dialog";
 import { Secret } from "@web/components/Secret";
 import { formatDay } from "@web/files/format";
+import { Line } from "@web/routes/settings/fields";
 import { type FC, type FormEvent, useId, useState } from "react";
 
 const KEY = ["access tokens"];
@@ -19,33 +20,27 @@ export const AccessTokens: FC = () => {
   const [doomed, setDoomed] = useState<AccessTokenResponse | null>(null);
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-        <p className="hint max-w-lg">
-          A token lets a file manager such as Dolphin, or a script, reach your files. Use it in
-          place of the password.
-        </p>
+      <Line
+        title="Access Tokens"
+        info="A token lets a file manager such as Dolphin, or a script, reach your files. Use it in place of the password."
+      >
         <Button icon="plus" onClick={() => setCreating(true)}>
           New Token
         </Button>
-      </div>
-      {tokens.error && <p className="hint px-4 py-3">{describe(tokens.error)}</p>}
+      </Line>
+      {tokens.error && <p className="hint py-3">{describe(tokens.error)}</p>}
       {tokens.data?.map((token) => (
-        <div
+        <Line
           key={token.id}
-          className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5"
+          title={token.name}
+          detail={[
+            token.scopes.includes("write") ? "Read Write" : "Read Only",
+            `Ends ${formatDay(token.expiresAt)}`,
+            token.lastUsedAt ? `Last used ${formatDay(token.lastUsedAt)}` : "Never used",
+          ].join(" · ")}
         >
-          <div className="min-w-0">
-            <p className="font-medium wrap-anywhere">{token.name}</p>
-            <p className="hint">
-              {token.scopes.includes("write") ? "Read and write" : "Read only"}. Ends{" "}
-              {formatDay(token.expiresAt)}.{" "}
-              {token.lastUsedAt ? `Last used ${formatDay(token.lastUsedAt)}.` : "Never used."}
-            </p>
-          </div>
-          <Button variant="danger" onClick={() => setDoomed(token)}>
-            Revoke
-          </Button>
-        </div>
+          <Button onClick={() => setDoomed(token)}>Revoke</Button>
+        </Line>
       ))}
       {isCreating && <NewTokenDialog onClose={() => setCreating(false)} />}
       {doomed && (
@@ -99,7 +94,7 @@ const NewTokenDialog: FC<{ onClose: () => void }> = ({ onClose }) => {
           </Button>
         }
       >
-        <p className="mb-3 rounded-md bg-warn-soft px-3 py-2 text-warn">
+        <p className="notice-read-only mb-3">
           Fileso shows this token only now. Whoever has it can use your files.
         </p>
         <Secret label="Token" text={token} />
@@ -122,7 +117,9 @@ const NewTokenDialog: FC<{ onClose: () => void }> = ({ onClose }) => {
       onClose={onClose}
       footer={
         <>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="bare" onClick={onClose}>
+            Cancel
+          </Button>
           <Button type="submit" form={form} variant="main">
             Create
           </Button>
@@ -144,16 +141,16 @@ const NewTokenDialog: FC<{ onClose: () => void }> = ({ onClose }) => {
         <label>
           <span className="field-label">Access</span>
           <select name="access" className="field">
-            <option value="read">Read only</option>
-            <option value="write">Read and write</option>
+            <option value="read">Read Only</option>
+            <option value="write">Read Write</option>
           </select>
         </label>
         <label>
           <span className="field-label">Ends After</span>
           <select name="days" className="field" defaultValue="90">
-            <option value="30">30 days</option>
-            <option value="90">90 days</option>
-            <option value="365">1 year</option>
+            <option value="30">30 Days</option>
+            <option value="90">90 Days</option>
+            <option value="365">1 Year</option>
           </select>
         </label>
         <FormError message={error} />

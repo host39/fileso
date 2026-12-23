@@ -8,7 +8,6 @@ import { attempt } from "@web/phone/attempt";
 import { openWith, shareWith } from "@web/phone/bridge";
 import { DetailsDialog } from "@web/phone/components/DetailsDialog";
 import { PasteBar } from "@web/phone/components/PasteBar";
-import { RenameDialog } from "@web/phone/components/RenameDialog";
 import { type Action, Sheet } from "@web/phone/components/Sheet";
 import { Tile } from "@web/phone/components/Tile";
 import { BarButton, TopBar } from "@web/phone/components/TopBar";
@@ -19,6 +18,7 @@ import { Row } from "@web/phone/entries/Row";
 import { holdAll } from "@web/phone/held";
 import { useDownloads } from "@web/phone/library";
 import { download } from "@web/phone/transfers";
+import { RenameDialog } from "@web/routes/files/RenameDialog";
 import { type FC, type ReactNode, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 

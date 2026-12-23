@@ -5,10 +5,10 @@ import { useDevices } from "@web/api/queries";
 import { fetchFolder } from "@web/api/routes/files";
 import { cancelUpload, fetchUploads, finishUpload } from "@web/api/routes/uploads";
 import Button from "@web/components/Button/Button";
+import { IconButton } from "@web/components/Button/IconButton";
 import { formatProgress, formatSize } from "@web/files/format";
 import { child, freeName, label, nameOf, type Place, parent } from "@web/files/place";
 import { Row } from "@web/routes/transfers/Row";
-import { Section } from "@web/routes/transfers/Section";
 import { notify } from "@web/state/notices";
 import { resumeUpload, useTransfers } from "@web/transfers/queue";
 import { fileSource } from "@web/transfers/source";
@@ -16,8 +16,10 @@ import { type FC, useRef } from "react";
 
 type Kept = { upload: UploadDto; target: Place };
 
+type KeptUploads = { kept: Kept[]; refresh: () => void };
+
 /** Uploads the server still holds that this page is not sending, for example after a reload. */
-export const KeptUploads: FC<{ isOwner: boolean }> = ({ isOwner }) => {
+export function useKeptUploads(isOwner: boolean): KeptUploads {
   const own = new Set(useTransfers().map((transfer) => transfer.upload));
   const devices = useDevices(isOwner);
   const online = (devices.data ?? []).filter((device) => device.online).map(({ id }) => id);
@@ -34,22 +36,17 @@ export const KeptUploads: FC<{ isOwner: boolean }> = ({ isOwner }) => {
       },
     }),
   });
-  const shown = kept.filter(({ upload }) => upload.status !== "finished" && !own.has(upload.id));
-  if (shown.length === 0) return null;
-  return (
-    <Section title="Not Sending from This Page" count={shown.length}>
-      {shown.map((item) => (
-        <KeptRow key={item.upload.id} {...item} onChange={refresh} />
-      ))}
-    </Section>
-  );
-};
+  return {
+    kept: kept.filter(({ upload }) => upload.status !== "finished" && !own.has(upload.id)),
+    refresh,
+  };
+}
 
 function toKept(device: string | null, upload: UploadDto): Kept {
   return { upload, target: { device, share: upload.share, path: upload.path } };
 }
 
-const KeptRow: FC<Kept & { onChange: () => void }> = ({ upload, target, onChange }) => {
+export const KeptRow: FC<Kept & { onChange: () => void }> = ({ upload, target, onChange }) => {
   const chooser = useRef<HTMLInputElement>(null);
   const { id, received, size, status, problem } = upload;
   const { device } = target;
@@ -86,16 +83,15 @@ const KeptRow: FC<Kept & { onChange: () => void }> = ({ upload, target, onChange
 
   return (
     <Row
-      icon="upload"
       name={name}
-      route={`upload to ${label(folder ?? target)}`}
+      route={`to ${label(folder ?? target)}`}
       progress={formatProgress(received, size)}
       value={size > 0 ? received / size : 0}
       isStuck
       message={
         status === "blocked"
           ? (problem?.message ?? "The file could not be stored.")
-          : `The server keeps what arrived. Choose ${name} again to go on from ${formatSize(received)}, unless another page is still sending it.`
+          : "This page is not sending it. Choose the file again to go on from there."
       }
     >
       {status === "blocked" ? (
@@ -103,10 +99,7 @@ const KeptRow: FC<Kept & { onChange: () => void }> = ({ upload, target, onChange
           <Button variant="main" onClick={() => attempt(keepBoth)}>
             Keep Both
           </Button>
-          <Button
-            variant="danger"
-            onClick={() => attempt(() => finishUpload(device, id, target.path, true))}
-          >
+          <Button onClick={() => attempt(() => finishUpload(device, id, target.path, true))}>
             Replace
           </Button>
         </>
@@ -115,9 +108,11 @@ const KeptRow: FC<Kept & { onChange: () => void }> = ({ upload, target, onChange
           Choose File Again
         </Button>
       )}
-      <Button icon="close" onClick={() => attempt(() => cancelUpload(device, id))}>
-        Cancel
-      </Button>
+      <IconButton
+        icon="close"
+        label="Cancel"
+        onClick={() => attempt(() => cancelUpload(device, id))}
+      />
       <input
         ref={chooser}
         type="file"

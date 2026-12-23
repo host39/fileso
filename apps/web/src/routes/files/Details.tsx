@@ -1,63 +1,80 @@
 import type { EntryDto, ShareAccess } from "@fileso/contracts";
+import { fetchLink } from "@web/api/routes/files";
 import Button from "@web/components/Button/Button";
-import { EntryIcon } from "@web/components/Icon/EntryIcon";
+import { IconButton } from "@web/components/Button/IconButton";
+import { Preview } from "@web/components/Preview";
 import { formatMoment, formatSize } from "@web/files/format";
 import { kindOf } from "@web/files/kinds";
 import { label, type Place, parent } from "@web/files/place";
-import { useLink } from "@web/routes/files/link";
+import { changeSettings } from "@web/state/settings";
 import type { FC } from "react";
 
 type DetailsProps = {
-  entry: EntryDto;
+  /** `null` unless exactly one entry is selected. */
+  entry: EntryDto | null;
   place: Place;
+  /** The name of the device or server that holds it. */
+  machine: string;
   access: ShareAccess;
   onOpen: () => void;
   onDownload: () => void;
 };
 
-/** Larger pictures are not loaded until someone opens them. */
-const PREVIEW_BYTES = 15_000_000;
-
-export const Details: FC<DetailsProps> = ({ entry, place, access, onOpen, onDownload }) => {
-  const kind = kindOf(entry);
-  const hasPicture = kind.family === "image" && kind.opens && entry.size <= PREVIEW_BYTES;
-  const { url } = useLink(place, entry, hasPicture);
-  const facts = [
-    ["Kind", kind.name],
-    ...(entry.kind === "file" ? [["Size", formatSize(entry.size)]] : []),
-    ["Modified", formatMoment(entry.modifiedAt)],
-    ["Location", label(parent(place) ?? place)],
-    ["Access", access === "read_write" ? "Read Write" : "Read Only"],
-  ];
+export const Details: FC<DetailsProps> = (props) => {
+  const { entry } = props;
   return (
     <aside
       aria-label="Details"
-      className="hidden w-[272px] shrink-0 overflow-y-auto border-l border-line p-3.5 lg:block"
+      className="hidden w-80 flex-none flex-col overflow-y-auto border-l border-line px-5 pb-5 lg:flex"
     >
-      <div className="mb-3 flex h-[150px] items-center justify-center overflow-hidden rounded-md bg-panel-hover">
-        {url ? (
-          <img src={url} alt="" className="max-h-full max-w-full object-contain" />
-        ) : (
-          <EntryIcon entry={entry} size={44} />
-        )}
+      <div className="flex items-start justify-between gap-2 pb-3">
+        <h2 className="pt-2 text-lg font-medium wrap-anywhere">{entry?.name ?? "Details"}</h2>
+        <IconButton
+          icon="close"
+          label="Close Details"
+          className="-mr-2"
+          onClick={() => changeSettings({ showDetails: false })}
+        />
       </div>
-      <h2 className="mb-2.5 text-[15px] font-semibold wrap-anywhere">{entry.name}</h2>
+      {entry ? (
+        <Facts {...props} entry={entry} />
+      ) : (
+        <p className="hint">Select one item to see its details.</p>
+      )}
+    </aside>
+  );
+};
+
+const Facts: FC<DetailsProps & { entry: EntryDto }> = (props) => {
+  const { entry, place, machine, access, onOpen, onDownload } = props;
+  const kind = kindOf(entry);
+  const plays = kind.family === "video" || kind.family === "audio";
+  const facts = [
+    ["Kind", kind.name],
+    ...(entry.kind === "file" ? [["Size", formatSize(entry.size)]] : []),
+    ...(entry.items !== null ? [["Items", entry.items.toLocaleString("en-US")]] : []),
+    ["Location", `${machine} › ${label(parent(place) ?? place)}`],
+    ["Modified", formatMoment(entry.modifiedAt)],
+    ["Access", access === "read_write" ? "Read Write" : "Read Only"],
+  ];
+  return (
+    <>
+      <Preview entry={entry} place={place} link={fetchLink} className="h-44 flex-none bg-quiet" />
+      <h3 className="pt-5 pb-1.5 font-semibold">
+        {entry.kind === "folder" ? "Folder" : "File"} Details
+      </h3>
       <dl>
         {facts.map(([name, value]) => (
-          <div key={name} className="flex justify-between gap-2.5 border-t border-line py-1.5">
-            <dt className="hint">{name}</dt>
-            <dd className="text-right wrap-anywhere">{value}</dd>
+          <div key={name} className="py-1.5">
+            <dt className="hint text-xs">{name}</dt>
+            <dd className="wrap-anywhere">{value}</dd>
           </div>
         ))}
       </dl>
-      <div className="mt-3 flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-2 pt-3">
         {(kind.opens || entry.kind === "folder") && (
-          <Button
-            variant="main"
-            icon={["video", "audio"].includes(kind.family) ? "play" : "forward"}
-            onClick={onOpen}
-          >
-            {["video", "audio"].includes(kind.family) ? "Play" : "Open"}
+          <Button variant="main" icon={plays ? "play" : "open"} onClick={onOpen}>
+            {plays ? "Play" : "Open"}
           </Button>
         )}
         {entry.kind === "file" && (
@@ -66,6 +83,6 @@ export const Details: FC<DetailsProps> = ({ entry, place, access, onOpen, onDown
           </Button>
         )}
       </div>
-    </aside>
+    </>
   );
 };

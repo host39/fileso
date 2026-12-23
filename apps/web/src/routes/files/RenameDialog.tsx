@@ -4,10 +4,15 @@ import Button from "@web/components/Button/Button";
 import { FormError } from "@web/components/Dialog/ConfirmDialog";
 import { Dialog } from "@web/components/Dialog/Dialog";
 import { child, nameOf, type Place, parent } from "@web/files/place";
-import { refreshFiles } from "@web/phone/entries/found";
 import { type FC, type FormEvent, useId, useState } from "react";
 
-export const RenameDialog: FC<{ place: Place; onClose: () => void }> = ({ place, onClose }) => {
+type RenameDialogProps = {
+  place: Place;
+  onClose: () => void;
+  onRenamed: (name: string) => void;
+};
+
+export const RenameDialog: FC<RenameDialogProps> = ({ place, onClose, onRenamed }) => {
   const form = useId();
   const [error, setError] = useState<string | null>(null);
   const old = nameOf(place);
@@ -20,7 +25,7 @@ export const RenameDialog: FC<{ place: Place; onClose: () => void }> = ({ place,
     if (name.includes("/")) return setError("A name cannot contain a slash.");
     try {
       await moveEntry(place, child(folder, name), false);
-      refreshFiles();
+      onRenamed(name);
       onClose();
     } catch (caught) {
       setError(describe(caught));
@@ -33,7 +38,9 @@ export const RenameDialog: FC<{ place: Place; onClose: () => void }> = ({ place,
       onClose={onClose}
       footer={
         <>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="bare" onClick={onClose}>
+            Cancel
+          </Button>
           <Button type="submit" form={form} variant="main">
             Rename
           </Button>

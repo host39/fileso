@@ -55,9 +55,9 @@ const SignInPage: FC = () => {
   return (
     <main className="flex min-h-dvh items-center justify-center p-4">
       <PageTitle page={title} />
-      <form className="card w-full max-w-sm p-6 shadow-sm" onSubmit={submit}>
+      <form className="w-full max-w-sm rounded-3xl bg-panel p-7" onSubmit={submit}>
         <div className="mb-5 flex items-center gap-2.5">
-          <Logo size={34} />
+          <Logo size={36} />
           <h1 className="page-title">{title}</h1>
         </div>
         {isNew && (
@@ -84,7 +84,7 @@ const SignInPage: FC = () => {
             autoComplete="new-password"
           />
         )}
-        <Button type="submit" variant="main" className="mt-1 w-full" disabled={isBusy}>
+        <Button type="submit" variant="main" className="mt-2 h-11 w-full" disabled={isBusy}>
           {isBusy ? "One Moment" : title}
         </Button>
         <FormError message={error ?? (setup.error ? describe(setup.error) : null)} />

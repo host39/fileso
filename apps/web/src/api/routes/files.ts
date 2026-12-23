@@ -1,11 +1,15 @@
 import {
   copyResultSchema,
+  type DiskDto,
   detailsResponseSchema,
+  diskSchema,
   downloadLinkSchema,
   type EntryDto,
   entrySchema,
   listResponseSchema,
+  type SearchResult,
   type ShareDto,
+  searchResultSchema,
   shareSchema,
 } from "@fileso/contracts";
 import { addressOf, fetchJson, type RequestOptions, send } from "@web/api/client";
@@ -17,6 +21,8 @@ const entries = listResponseSchema(entrySchema);
 const entry = detailsResponseSchema(entrySchema);
 const shares = listResponseSchema(shareSchema);
 const copied = detailsResponseSchema(copyResultSchema);
+const disks = listResponseSchema(diskSchema);
+const found = detailsResponseSchema(searchResultSchema);
 const link = detailsResponseSchema(downloadLinkSchema);
 
 /** Where the files of a device are, or of the server itself for `null`. */
@@ -32,6 +38,21 @@ function address({ device, share, path }: Place, resource: string): string {
 export async function fetchShares(device: string | null, signal?: AbortSignal) {
   const { items } = await fetchJson(`${filesOf(device)}/shares`, shares, { signal });
   return items satisfies ShareDto[];
+}
+
+/** How full the disks behind the shares are. */
+export async function fetchDisks(device: string | null): Promise<DiskDto[]> {
+  return (await fetchJson(`${filesOf(device)}/disks`, disks)).items;
+}
+
+/** Files and folders below `folder` whose names have every word of `text`. */
+export async function searchFolder(
+  folder: Place,
+  text: string,
+  signal?: AbortSignal
+): Promise<SearchResult> {
+  const url = `${address(folder, "search")}&${new URLSearchParams({ text })}`;
+  return (await fetchJson(url, found, { signal })).data;
 }
 
 /** Everything in a folder. */

@@ -36,7 +36,7 @@ export const DropZone: FC<DropZoneProps> = ({ label, onDrop, children }) => {
     >
       {children}
       {isHovering && (
-        <div className="pointer-events-none absolute inset-2 z-10 flex items-center justify-center rounded-lg border-2 border-dashed border-accent bg-accent-faint/90 text-lg font-semibold">
+        <div className="pointer-events-none absolute inset-2 z-10 flex items-center justify-center rounded-2xl border-2 border-dashed border-accent bg-accent-soft/90 text-lg font-semibold text-accent-ink">
           {label}
         </div>
       )}

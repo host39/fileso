@@ -35,7 +35,9 @@ export const ConfirmDialog: FC<ConfirmDialogProps> = (props) => {
       onClose={onClose}
       footer={
         <>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="bare" onClick={onClose}>
+            Cancel
+          </Button>
           <Button variant="danger" disabled={isBusy} onClick={confirm}>
             {action}
           </Button>
@@ -50,7 +52,7 @@ export const ConfirmDialog: FC<ConfirmDialogProps> = (props) => {
 
 export const FormError: FC<{ message: string | null }> = ({ message }) =>
   message && (
-    <p role="alert" className="mt-3 rounded-md bg-danger-soft px-3 py-2 text-danger">
+    <p role="alert" className="mt-3 rounded-xl bg-problem-soft px-3.5 py-2.5 text-problem-ink">
       {message}
     </p>
   );

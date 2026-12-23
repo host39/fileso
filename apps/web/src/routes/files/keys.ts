@@ -1,13 +1,13 @@
 import { isElsewhere, shortcutOf } from "@web/components/Shell/Shortcuts";
-import { changeSettings } from "@web/state/settings";
+import { changeSettings, getSettings } from "@web/state/settings";
 import { useEffect, useRef } from "react";
 
 export type FolderActions = {
   up: () => void;
-  find: () => void;
   open: () => void;
   copy: () => void;
   paste: () => void;
+  rename: () => void;
   delete: () => void;
   newFolder: () => void;
   upload: () => void;
@@ -20,10 +20,10 @@ export type FolderActions = {
 /** `Shortcuts` lists these for people. */
 const KEYS: Record<string, (actions: FolderActions) => void> = {
   "alt+arrowup": (actions) => actions.up(),
-  "ctrl+k": (actions) => actions.find(),
   enter: (actions) => actions.open(),
   "ctrl+c": (actions) => actions.copy(),
   "ctrl+v": (actions) => actions.paste(),
+  f2: (actions) => actions.rename(),
   delete: (actions) => actions.delete(),
   "alt+n": (actions) => actions.newFolder(),
   "ctrl+u": (actions) => actions.upload(),
@@ -32,8 +32,9 @@ const KEYS: Record<string, (actions: FolderActions) => void> = {
   escape: (actions) => actions.clear(),
   arrowdown: (actions) => actions.step(1),
   arrowup: (actions) => actions.step(-1),
-  "ctrl+1": () => changeSettings({ view: "details" }),
-  "ctrl+2": () => changeSettings({ view: "icons" }),
+  i: () => changeSettings({ showDetails: !getSettings().showDetails }),
+  "ctrl+1": () => changeSettings({ view: "list" }),
+  "ctrl+2": () => changeSettings({ view: "grid" }),
 };
 
 /** Enter belongs to the link or button that has the focus, and Ctrl+C to selected text. */
