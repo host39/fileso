@@ -22,7 +22,7 @@ Nothing in Fileso is encrypted end to end. The server shares folders that lie on
 | Files on [connected devices](./devices.md) | Names and content while they are transferred. It stores neither, and does not store what a device shares |
 | Search and previews | Made from the files at that moment |
 
-Each connection is protected by TLS, but the server reads what passes between them ([ADR-009](./adr/009-transfer-routes-and-ios.md)).
+Each connection is protected by TLS, but the server reads what passes between them ([ADR-009](./adr/009-transfer-routes.md)).
 
 ## Where End-to-End Encryption Does Not Apply
 

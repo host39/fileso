@@ -18,7 +18,7 @@ To add a new ADR:
 - [006 - Product and Protocol Boundaries](./006-product-and-protocol-boundaries.md)
 - [007 - File Server](./007-file-server.md)
 - [008 - Resumable Uploads](./008-resumable-uploads.md)
-- [009 - Transfer Routes and iOS](./009-transfer-routes-and-ios.md)
+- [009 - Transfer Routes](./009-transfer-routes.md)
 - [010 - WebDAV for File Managers](./010-webdav.md)
 - [011 - Devices](./011-devices.md)
 - [012 - Web File Manager](./012-web-file-manager.md)

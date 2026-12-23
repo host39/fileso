@@ -41,11 +41,11 @@ Fileso serves one owner and that owner's devices. There are no public links, no 
 | --- | --- | --- |
 | Browse and change files from the web and the apps | JSON over HTTP | One typed API for every client, described by OpenAPI |
 | Download | HTTP with range requests and entity tags | Every client can resume, and a changed file is noticed instead of joined to the old half |
-| Resumable upload | [tus 1.0](https://tus.io/protocols/resumable-upload) over HTTP | A published protocol with maintained clients for browsers, Android and iOS |
+| Resumable upload | [tus 1.0](https://tus.io/protocols/resumable-upload) over HTTP | A published protocol with maintained clients for browsers and Android |
 | Open a share in a desktop file manager | WebDAV over HTTP | Built into Dolphin and Thunar, so Fileso needs no desktop explorer ([#11](https://github.com/host39/fileso/issues/11)) |
 | Reach other storage from the phone | SMB, FTP, SFTP and WebDAV as a client | The phone connects to servers that already exist ([#8](https://github.com/host39/fileso/issues/8)) |
 
-The server does not speak SMB, FTP or SFTP. Every system Fileso runs on already has a mature server for each, and a folder can be offered through both at once. HTTP is the choice for these jobs, not a rule: [ADR-009](./009-transfer-routes-and-ios.md) decides how devices reach each other.
+The server does not speak SMB, FTP or SFTP. Every system Fileso runs on already has a mature server for each, and a folder can be offered through both at once. HTTP is the choice for these jobs, not a rule: [ADR-009](./009-transfer-routes.md) decides how devices reach each other.
 
 ### Out of Scope
 
