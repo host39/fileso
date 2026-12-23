@@ -58,7 +58,7 @@ export const ConnectionSheet: FC<ConnectionSheetProps> = ({ connection, onClose 
   return (
     <SheetFrame label={title} onClose={onClose}>
       <form className="px-4 pt-3" onSubmit={submit} onChange={() => setStranger(null)}>
-        <h2 className="mb-3 text-lg font-semibold">{title}</h2>
+        <h2 className="mb-3 text-xl font-medium">{title}</h2>
         {!connection && (
           <div className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4">
             {KINDS.map((one) => (
@@ -66,7 +66,7 @@ export const ConnectionSheet: FC<ConnectionSheetProps> = ({ connection, onClose 
                 key={one}
                 type="button"
                 aria-pressed={kind === one}
-                className="chip h-9 flex-none px-3.5 text-[13px] aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent-ink"
+                className="chip h-9 aria-pressed:border-transparent aria-pressed:bg-accent-soft aria-pressed:text-accent-ink"
                 onClick={() => {
                   setKind(one);
                   setStranger(null);
@@ -140,7 +140,7 @@ const Fields: FC<{ kind: ConnectionKind; connection: ConnectionDto | null }> = (
           />
         )}
       </div>
-      {isWeb && isPlain && <p className="-mt-1.5 mb-3 text-xs text-warn">{READABLE}</p>}
+      {isWeb && isPlain && <p className="-mt-1.5 mb-3 text-xs text-problem-ink">{READABLE}</p>}
       {kind === "smb" && (
         <Field label="Share" name="folder" placeholder="photos" defaultValue={connection?.folder} />
       )}
@@ -180,7 +180,7 @@ const Fields: FC<{ kind: ConnectionKind; connection: ConnectionDto | null }> = (
 };
 
 const StrangerWarning: FC<{ stranger: Stranger }> = ({ stranger }) => (
-  <div role="alert" className="mt-3 rounded-md bg-warn-soft px-3 py-2 text-warn">
+  <div role="alert" className="mt-3 rounded-xl bg-problem-soft px-3.5 py-2.5 text-problem-ink">
     <p>
       {stranger.changed
         ? "This server is not the one you connected to before. Someone may be in between, or it was set up again."
@@ -218,7 +218,7 @@ const Line: FC<LineProps> = ({ label, isOn, onChange, children }) => (
   <div className="flex min-h-12 items-center justify-between gap-3">
     <span>
       {label}
-      {children && <span className="block text-xs text-warn">{children}</span>}
+      {children && <span className="block text-xs text-problem-ink">{children}</span>}
     </span>
     <Toggle label={label} isOn={isOn} onChange={onChange} />
   </div>

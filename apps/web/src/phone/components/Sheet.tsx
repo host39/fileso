@@ -28,7 +28,7 @@ export const SheetFrame: FC<FrameProps & { frame?: RefObject<HTMLDialogElement |
       ref={dialog}
       aria-label={label}
       onClose={onClose}
-      className="mx-0 mt-auto mb-0 max-h-[90dvh] w-full max-w-none overflow-y-auto rounded-t-2xl bg-panel p-0 pb-3 text-ink backdrop:bg-black/45"
+      className="mx-0 mt-auto mb-0 max-h-[90dvh] w-full max-w-none overflow-y-auto rounded-t-3xl bg-panel p-0 pb-3 text-ink backdrop:bg-black/45"
       onClickCapture={(event) => {
         // The part outside the sheet belongs to the dialog itself.
         if (event.target === dialog.current) dialog.current.close();
@@ -59,7 +59,7 @@ export const Sheet: FC<SheetProps> = ({ label, heading, actions, onClose }) => {
             key={title}
             type="button"
             disabled={isDisabled}
-            className="flex min-h-12 w-full items-center gap-3.5 px-5 text-left text-[15px] active:bg-panel-hover disabled:opacity-45"
+            className="flex min-h-13 w-full items-center gap-4 px-5 text-left text-[15px] active:bg-quiet disabled:opacity-45"
             onClick={() => {
               dialog.current?.close();
               run();

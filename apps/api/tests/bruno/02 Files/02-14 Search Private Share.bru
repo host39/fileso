@@ -1,0 +1,21 @@
+meta {
+  name: 02-14 Search Private Share
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{baseUrl}}/api/shares/private/search?text=a
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+}
+
+docs {
+  **Endpoint:** `GET /api/shares/private/search`
+
+  **This test verifies:** a share the caller may not use answers like one that does not exist.
+}

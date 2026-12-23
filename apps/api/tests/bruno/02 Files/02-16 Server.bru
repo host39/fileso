@@ -1,0 +1,23 @@
+meta {
+  name: 02-16 Server
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{baseUrl}}/api/server
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.name: eq Home Server
+  res.body.data.shares: length 0
+}
+
+docs {
+  **Endpoint:** `GET /api/server`
+
+  **This test verifies:** a caller without an account learns the name of the server, not how it is set up.
+}

@@ -6,7 +6,7 @@ Registering a device shares nothing by itself. On a computer the folders are lis
 
 ## Set Up a Linux Computer
 
-1. In the web app, open Devices and choose Add Device. It shows the device's key once. Without the web app, send `POST /api/devices` with `{"name":"Laptop"}` and an access token that holds `write`.
+1. In the web app, open Devices and choose Add Device. It shows the device's key once. Without the web app, send `POST /api/devices` with `{"name":"Laptop","kind":"laptop"}` and an access token that holds `write`.
 2. Build the program with `cargo build --release -p fileso-device` and copy `target/release/fileso-device` to `/usr/local/bin/`.
 3. Store the key in `/etc/fileso-device/key`, readable by the user that runs the program and nobody else.
 4. List the folders in `/etc/fileso-device/shares.toml`. The format is that of the server's [shares file](./shares.md), without `networks`: only the signed-in owner reaches a device.
@@ -73,6 +73,7 @@ Everything under `/api/devices/{id}/` works like the server's own files:
 | --- | --- |
 | `/api/shares/...` | `/api/devices/{id}/shares/...` |
 | `/api/entries/...` | `/api/devices/{id}/entries/...` |
+| `/api/disks` | `/api/devices/{id}/disks` |
 | `/api/uploads/...` | `/api/devices/{id}/uploads/...` |
 | `/dav/...` in [Dolphin and Thunar](./file-managers.md) | `/api/devices/{id}/dav/...` |
 

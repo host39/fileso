@@ -2,27 +2,23 @@ import type { EntryDto, ShareAccess } from "@fileso/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { describe } from "@web/api/client";
 import { disksQuery, folderQuery, refreshFolder } from "@web/api/queries";
-import { deleteEntry, fetchLink } from "@web/api/routes/files";
+import { fetchLink } from "@web/api/routes/files";
 import Button from "@web/components/Button/Button";
-import { ConfirmDialog } from "@web/components/Dialog/ConfirmDialog";
 import { useNewButton } from "@web/components/Shell/commands";
 import { count, formatSize } from "@web/files/format";
 import { kindOf } from "@web/files/kinds";
 import { child, folderUrl, type Place, parent, shareTitle, titleOf } from "@web/files/place";
 import { arrange, PLAIN_VIEW, type View } from "@web/files/view";
-import { ConflictDialog } from "@web/routes/files/ConflictDialog";
 import { Details } from "@web/routes/files/Details";
 import { DropZone } from "@web/routes/files/DropZone";
 import { EntryList } from "@web/routes/files/EntryList";
 import { entryMenu } from "@web/routes/files/entryMenu";
 import { Filters } from "@web/routes/files/Filters";
+import { FolderDialogs, type Open } from "@web/routes/files/FolderDialogs";
 import { Header } from "@web/routes/files/Header";
 import { passOn, takeOver } from "@web/routes/files/handover";
 import { type FolderActions, useFolderKeys } from "@web/routes/files/keys";
-import { NewFolderDialog } from "@web/routes/files/NewFolderDialog";
-import { RenameDialog } from "@web/routes/files/RenameDialog";
 import { SelectionBar } from "@web/routes/files/SelectionBar";
-import { Viewer } from "@web/routes/files/Viewer";
 import { notify } from "@web/state/notices";
 import { changeSettings, getSettings, useSettings } from "@web/state/settings";
 import { type Choice, conflicts, filesOf, type Item, putInto } from "@web/transfers/add";
@@ -41,13 +37,6 @@ type FolderProps = {
 };
 
 const NOTHING: readonly EntryDto[] = [];
-
-type Open =
-  | { dialog: "new folder" }
-  | { dialog: "rename"; entry: EntryDto }
-  | { dialog: "delete"; entries: EntryDto[] }
-  | { dialog: "conflict"; items: Item[]; clashing: Item[] }
-  | { dialog: "view"; entry: EntryDto };
 
 export const Folder: FC<FolderProps> = (props) => {
   const { place, machine, access, isAccessKnown, writableShare } = props;
@@ -68,7 +57,6 @@ export const Folder: FC<FolderProps> = (props) => {
   const selected = shown.filter((entry) => picked.has(entry.name));
   const [only] = selected.length === 1 ? selected : [];
   const canWrite = access === "read_write";
-  const close = () => setOpen(null);
 
   const add = async (items: Item[], choice: Choice) => {
     try {
@@ -175,15 +163,6 @@ export const Folder: FC<FolderProps> = (props) => {
       delete: () => setOpen({ dialog: "delete", entries: [entry] }),
     });
 
-  const removeAll = async (doomed: EntryDto[]) => {
-    try {
-      for (const entry of doomed) await deleteEntry(child(place, entry.name));
-      setPicked(new Set());
-    } finally {
-      void refreshFolder(place);
-    }
-  };
-
   return (
     <DropZone
       label={canWrite ? `Upload To ${titleOf(place)}` : `${shareTitle(place.share)} Is Read Only`}
@@ -253,59 +232,14 @@ export const Folder: FC<FolderProps> = (props) => {
         }}
       />
 
-      {open?.dialog === "new folder" && (
-        <NewFolderDialog
-          folder={place}
-          onClose={close}
-          onCreated={(name) => setPicked(new Set([name]))}
-        />
-      )}
-      {open?.dialog === "rename" && (
-        <RenameDialog
-          place={child(place, open.entry.name)}
-          onClose={close}
-          onRenamed={(name) => {
-            void refreshFolder(place);
-            setPicked(new Set([name]));
-          }}
-        />
-      )}
-      {open?.dialog === "delete" && (
-        <ConfirmDialog
-          title={`Delete ${count(open.entries.length, "Item")}`}
-          action="Delete"
-          onClose={close}
-          onConfirm={() => removeAll(open.entries)}
-        >
-          <p>
-            {open.entries.length === 1 ? (
-              <b className="font-semibold wrap-anywhere">{open.entries[0]?.name}</b>
-            ) : (
-              "These items"
-            )}{" "}
-            will be deleted for good
-            {open.entries.some((entry) => entry.kind === "folder") &&
-              ", with everything in the folders"}
-            . There is no trash to get them back from.
-          </p>
-        </ConfirmDialog>
-      )}
-      {open?.dialog === "conflict" && (
-        <ConflictDialog
-          names={open.clashing.map((item) => item.name)}
-          onClose={close}
-          onChoose={(choice) => {
-            close();
-            void add(open.items, choice);
-          }}
-        />
-      )}
-      {open?.dialog === "view" && (
-        <Viewer
-          entry={open.entry}
-          place={child(place, open.entry.name)}
-          onClose={close}
-          onDownload={() => download(place, [open.entry])}
+      {open && (
+        <FolderDialogs
+          open={open}
+          place={place}
+          onClose={() => setOpen(null)}
+          onPick={(names) => setPicked(new Set(names))}
+          onAdd={add}
+          onDownload={(entry) => download(place, [entry])}
         />
       )}
     </DropZone>

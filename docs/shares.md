@@ -48,6 +48,12 @@ In Docker with the default bridge network, connections can appear to come from t
 
 A page on the internet can point its own host name at a private address and read the answers in the visitor's browser. Requests without an account must therefore address the server by IP address, as `localhost`, or by a name in [`PUBLIC_HOSTS`](./env.md). Signed-in requests work with any name.
 
+## Search and Free Space
+
+`GET /api/shares/{share}/search?text=trip` finds files and folders by a part of their name, below `path` when it is given. It stops after 500 results or 10 seconds, and `complete` is then `false`.
+
+`GET /api/disks` lists the disks behind the shares a caller may use, with their size and free space. Shares on the same disk are listed together.
+
 ## Links and Special Files
 
 - A symbolic link works when it leads to a place inside the same share. One that leads out is listed with the kind `other` and cannot be opened.

@@ -44,5 +44,5 @@ test("folders stay first when the order is reversed", () => {
 test("filters add up", () => {
   expect(names({ family: "video" })).toEqual(["Clip 9.mp4", "clip 10.mp4"]);
   expect(names({ family: "video", days: 7 })).toEqual(["Clip 9.mp4"]);
-  expect(names({ text: "CLIP", size: 6_000_000 })).toEqual(["Clip 9.mp4"]);
+  expect(names({ size: 6_000_000 })).toEqual(["Clip 9.mp4"]);
 });

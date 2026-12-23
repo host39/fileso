@@ -18,6 +18,7 @@ Invalid or missing variables stop the process with a dotted key and every offend
 | `HOST` | No | `127.0.0.1` | Bind address (`0.0.0.0` in containers) |
 | `PORT` | No | `3000` | HTTP port |
 | `LOG_LEVEL` | No | `info` | `debug`, `info`, `warn`, or `error` |
+| `SERVER_NAME` | No | `Home Server` | What the apps call this server |
 | `SHARES_FILE` | No | none | Path of the [shares file](./shares.md). Without it the server shares nothing. A mistake in the file stops the server |
 | `PUBLIC_HOSTS` | No | none | Comma-separated host names that callers without an account may reach the server by. IP addresses and `localhost` always work. See [host names](./shares.md#host-names) |
 | `WEB_DIR` | No | none, `/web` in the image | Folder of the built web app, with its `index.html`. The server then answers every `GET` that no other route takes with the app |

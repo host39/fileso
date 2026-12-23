@@ -2,12 +2,15 @@ import type { ConnectionDto, EntryDto } from "@fileso/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { describe } from "@web/api/client";
 import { folderQuery } from "@web/api/queries";
+import { AccessPill } from "@web/components/AccessPill";
 import { Icon } from "@web/components/Icon/Icon";
+import { Info } from "@web/components/Popup/Info";
 import { count } from "@web/files/format";
 import { child, folderUrl, nameOf, type Place, parent } from "@web/files/place";
 import { arrange, PLAIN_VIEW, type Sort, type View } from "@web/files/view";
 import { ConnectionMenu } from "@web/phone/components/ConnectionMenu";
 import { type Action, Sheet } from "@web/phone/components/Sheet";
+import { AddButton } from "@web/phone/components/Tabs";
 import { BarButton, TopBar } from "@web/phone/components/TopBar";
 import {
   KIND_NAMES,
@@ -17,11 +20,12 @@ import {
   useReadOnly,
 } from "@web/phone/connections";
 import { Entries } from "@web/phone/entries/Entries";
+import { useStorages } from "@web/phone/library";
 import paths from "@web/phone/paths";
 import { NewFolderDialog } from "@web/routes/files/NewFolderDialog";
 import { changeSettings, useSettings } from "@web/state/settings";
 import { type FC, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 
 const NOTHING: readonly EntryDto[] = [];
 
@@ -30,6 +34,14 @@ const SORTS: Record<Sort, string> = {
   modified: "Date",
   size: "Size",
   kind: "Kind",
+};
+
+/** Opens the storage of the phone. */
+export const FilesPage: FC = () => {
+  const { data: storages } = useStorages();
+  const main = storages?.find(({ removable }) => !removable);
+  if (!main) return null;
+  return <Navigate to={folderUrl({ device: null, share: main.share, path: "" })} replace />;
 };
 
 export const FolderPage: FC = () => {
@@ -60,14 +72,7 @@ const Folder: FC<{ place: Place }> = ({ place }) => {
 
   const menu: Action[] = [
     {
-      icon: "newFolder",
-      title: "New Folder",
-      isDisabled: isReadOnly,
-      hint: isReadOnly ? "This share is read only" : undefined,
-      run: () => setOpen("new folder"),
-    },
-    {
-      icon: "details",
+      icon: "list",
       title: showHidden ? "Leave Out Hidden Files" : "Show Hidden Files",
       run: () => changeSettings({ showHidden: !showHidden }),
     },
@@ -77,7 +82,7 @@ const Folder: FC<{ place: Place }> = ({ place }) => {
     // Choosing an order again turns it around. Dates and sizes start with the largest.
     const descending = isChosen ? !view.descending : sort === "modified" || sort === "size";
     return {
-      icon: isChosen ? "check" : "details",
+      icon: isChosen ? "check" : "list",
       title,
       hint: isChosen ? "Choose again to reverse" : undefined,
       run: () => setView({ ...view, sort: sort as Sort, descending }),
@@ -95,10 +100,29 @@ const Folder: FC<{ place: Place }> = ({ place }) => {
       emptyText={
         error ? describe(error) : isPending ? "Opening the folder." : "This folder is empty."
       }
+      tools={
+        <>
+          <button
+            type="button"
+            className="flex h-12 items-center gap-2 font-medium"
+            onClick={() => setOpen("sort")}
+          >
+            {SORTS[view.sort]}
+            <Icon name="down" size={15} className={view.descending ? "" : "rotate-180"} />
+          </button>
+          {isReadOnly && (
+            <span className="flex items-center pl-2">
+              <AccessPill access="read_only" />
+              <Info text="You can open, download and copy these files, but not change them." />
+            </span>
+          )}
+        </>
+      }
+      add={!isReadOnly && <AddButton label="New Folder" onClick={() => setOpen("new folder")} />}
       bar={
         <TopBar
           title={place.path ? nameOf(place) : storage}
-          subtitle={subtitleOf(place, names, connection)}
+          subtitle={subtitleOf(place, count(found.length, "item"), names, connection)}
         >
           {place.device === null && (
             <BarButton icon="search" label="Search" onClick={() => navigate(paths.search)} />
@@ -108,18 +132,6 @@ const Folder: FC<{ place: Place }> = ({ place }) => {
       }
     >
       <Crumbs place={place} storage={storage} />
-      {isReadOnly && (
-        <p className="flex flex-none items-center gap-2 border-b border-line bg-warn-soft px-4 py-2 text-[13px] text-warn">
-          <Icon name="lock" size={14} />
-          Read only. You can open, download and copy.
-        </p>
-      )}
-      <div className="hint flex h-10 flex-none items-center justify-between px-4">
-        <span>{count(found.length, "item")}</span>
-        <button type="button" className="h-10 font-medium text-ink" onClick={() => setOpen("sort")}>
-          Sort: {SORTS[view.sort]}
-        </button>
-      </div>
       {open === "menu" && connection && (
         <ConnectionMenu connection={connection} actions={menu} onClose={close} />
       )}
@@ -138,12 +150,11 @@ const Folder: FC<{ place: Place }> = ({ place }) => {
   );
 };
 
-/** Where a folder of another device is. */
-function subtitleOf(place: Place, names: Names, connection?: ConnectionDto): string | undefined {
-  if (place.device === null) return undefined;
-  const above = parent(place);
-  if (above) return names.route(above);
-  if (connection?.kind === "fileso" || !connection) return names.device(place.device);
+/** How much a folder holds, and on another device where it is. */
+function subtitleOf(place: Place, items: string, names: Names, connection?: ConnectionDto): string {
+  if (place.device === null) return items;
+  const isFileso = connection?.kind === "fileso" || !connection;
+  if (isFileso || place.path) return `${items} · ${names.device(place.device)}`;
   return `${KIND_NAMES[connection.kind]} · ${connection.address}`;
 }
 
@@ -154,13 +165,13 @@ const Crumbs: FC<{ place: Place; storage: string }> = ({ place, storage }) => {
   return (
     <nav
       aria-label="Folder"
-      className="flex h-10 flex-none items-center gap-1.5 overflow-x-auto border-b border-line bg-panel px-4 whitespace-nowrap"
+      className="flex h-9 flex-none items-center gap-1.5 overflow-x-auto px-4 whitespace-nowrap"
     >
       {trail.map((at, index) => (
         <span key={at.path} className="flex items-center gap-1.5">
-          {index > 0 && <span className="hint">›</span>}
+          {index > 0 && <Icon name="forward" size={13} className="text-ink-soft" />}
           {at === place ? (
-            <b className="font-semibold" aria-current="page">
+            <b className="font-medium" aria-current="page">
               {at.path ? nameOf(at) : storage}
             </b>
           ) : (
