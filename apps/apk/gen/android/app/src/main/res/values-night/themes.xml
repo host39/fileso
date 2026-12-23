@@ -4,5 +4,5 @@
     <style name="Theme.fileso" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:windowBackground">@color/bars</item>
     </style>
-    <color name="bars">#1B2125</color>
+    <color name="bars">#131417</color>
 </resources>

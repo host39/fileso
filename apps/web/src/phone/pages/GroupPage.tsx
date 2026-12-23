@@ -28,7 +28,7 @@ export const SearchPage: FC = () => {
   const text = query.get("text") ?? "";
   return (
     <GroupList group="all" text={text} bar={() => <TopBar title="Search" />}>
-      <div className="flex-none border-b border-line bg-panel px-4 pb-3">
+      <div className="flex-none px-3 pb-1">
         <input
           // biome-ignore lint/a11y/noAutofocus: the screen is only for typing here
           autoFocus
@@ -36,7 +36,7 @@ export const SearchPage: FC = () => {
           aria-label="Part of the name"
           placeholder="Part of the name"
           autoCapitalize="none"
-          className="field h-11 text-base"
+          className="h-13 w-full rounded-full bg-quiet px-5 text-base outline-offset-[-2px]"
           value={text}
           onChange={(event) => setQuery({ text: event.target.value }, { replace: true })}
         />
@@ -62,6 +62,7 @@ const GroupList: FC<GroupListProps> = ({ group, text, bar, children }) => {
     enabled: !isWaiting,
   });
   const found = data?.pages.flatMap((page) => page.items) ?? [];
+  const total = data?.pages[0]?.total ?? 0;
   const emptyText = error
     ? describe(error)
     : isWaiting
@@ -74,7 +75,8 @@ const GroupList: FC<GroupListProps> = ({ group, text, bar, children }) => {
       folder={null}
       found={found}
       emptyText={emptyText}
-      bar={bar(data?.pages[0]?.total ?? 0)}
+      bar={bar(total)}
+      tools={group === "all" && total > 0 && <span className="hint">{count(total, "item")}</span>}
       onEnd={() => hasNextPage && !isFetching && void fetchNextPage()}
     >
       {children}

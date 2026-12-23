@@ -10,8 +10,10 @@ export function useBackButton(): void {
   navigate.current = current;
   useEffect(() => {
     const listener = onBackButtonPress(() => {
+      const menu = document.querySelector<HTMLElement>("[role=menu]:popover-open");
       const dialog = [...document.querySelectorAll<HTMLDialogElement>("dialog[open]")].at(-1);
-      if (dialog) dialog.close();
+      if (menu) menu.hidePopover();
+      else if (dialog) dialog.close();
       else if (history.state?.idx > 0) navigate.current(-1);
       else void leave();
     });

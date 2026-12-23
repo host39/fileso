@@ -114,7 +114,7 @@ impl Files {
 
 fn storage(volume: Volume) -> Option<Storage> {
     let (share, name) = if volume.primary {
-        ("phone".to_owned(), "Phone Storage".to_owned())
+        ("phone".to_owned(), "This Phone".to_owned())
     } else {
         (volume.id?.to_lowercase(), volume.name)
     };

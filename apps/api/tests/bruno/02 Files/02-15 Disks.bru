@@ -1,0 +1,24 @@
+meta {
+  name: 02-15 Disks
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{baseUrl}}/api/disks
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.total: eq 1
+  res.body.items[0].shares: length 2
+  res.body.items[0].free: gt 0
+}
+
+docs {
+  **Endpoint:** `GET /api/disks`
+
+  **This test verifies:** shares on one disk are listed together, without the private one.
+}

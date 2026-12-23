@@ -1,0 +1,24 @@
+meta {
+  name: 02-13 Search
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{baseUrl}}/api/shares/archive/search?text=DIGIT
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.complete: eq true
+  res.body.data.items.length: eq 1
+  res.body.data.items[0].path: eq digits.txt
+}
+
+docs {
+  **Endpoint:** `GET /api/shares/archive/search`
+
+  **This test verifies:** a file is found by a part of its name.
+}

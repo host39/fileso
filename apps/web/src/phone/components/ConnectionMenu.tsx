@@ -31,7 +31,7 @@ export const ConnectionMenu: FC<ConnectionMenuProps> = ({ connection, actions = 
         onClose={onClose}
         onConfirm={async () => {
           await removeConnection(id);
-          navigate(paths.home, { replace: true });
+          navigate(paths.network, { replace: true });
         }}
       >
         <p>

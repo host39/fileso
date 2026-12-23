@@ -3,6 +3,7 @@ import {
   type ConnectionKind,
   type ConnectionRequest,
   connectionSchema,
+  type DeviceKind,
   detailsResponseSchema,
   listResponseSchema,
 } from "@fileso/contracts";
@@ -11,7 +12,7 @@ import { fetchJson, send } from "@web/api/client";
 import { queryClient, sharesQuery } from "@web/api/queries";
 import { createAccessToken, signIn, signOut } from "@web/api/routes/auth";
 import { fetchDevices } from "@web/api/routes/devices";
-import { nameOf, type Place, parent } from "@web/files/place";
+import { nameOf, type Place, parent, shareTitle } from "@web/files/place";
 import { useStorages } from "@web/phone/library";
 
 const connections = listResponseSchema(connectionSchema);
@@ -75,7 +76,13 @@ export function phoneModel(agent = navigator.userAgent): string {
 }
 
 /** A device of the owner, behind one of the Fileso servers. */
-export type Peer = { id: string; name: string; online: boolean; server: ConnectionDto };
+export type Peer = {
+  id: string;
+  name: string;
+  kind: DeviceKind;
+  online: boolean;
+  server: ConnectionDto;
+};
 
 /** The devices of every Fileso server. `id` works wherever a device does. */
 export function usePeers(): Peer[] {
@@ -91,9 +98,10 @@ export function usePeers(): Peer[] {
       results.flatMap(({ data: devices = [] }, index) => {
         const server = servers[index];
         if (!server) return [];
-        return devices.map(({ id, name, online }) => ({
+        return devices.map(({ id, name, kind, online }) => ({
           id: `${server.id}.${id}`,
           name,
+          kind,
           online,
           server,
         }));
@@ -131,7 +139,7 @@ export function useNames(): Names {
     if (place.device === null) {
       return storages.find((storage) => storage.share === place.share)?.name ?? place.share;
     }
-    return isOnly(place) ? device(place.device) : place.share;
+    return isOnly(place) ? device(place.device) : shareTitle(place.share);
   };
   const route = (place: Place) => {
     const start = place.device === null || isOnly(place) ? [] : [device(place.device)];

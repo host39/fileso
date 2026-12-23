@@ -1,5 +1,11 @@
 import { expect, test } from "@rstest/core";
-import { count, formatProgress, formatRemaining, formatSize } from "@web/files/format";
+import {
+  count,
+  formatProgress,
+  formatRemaining,
+  formatShortDay,
+  formatSize,
+} from "@web/files/format";
 
 test("sizes change the unit where a person would", () => {
   const sizes = [0, 999, 1000, 4200, 99_950, 999_499, 999_500, 4_200_000_000];
@@ -27,6 +33,13 @@ test("remaining time", () => {
     "2 min left",
     "1.5 h left",
   ]);
+});
+
+test("a day of this year goes without the year", () => {
+  const now = new Date(2026, 11, 21);
+  expect(formatShortDay("2026-12-12T12:00:00Z", now)).toBe("Dec 12");
+  expect(formatShortDay("2025-12-12T12:00:00Z", now)).toBe("Dec 12, 2025");
+  expect(formatShortDay(null, now)).toBe("");
 });
 
 test("counts", () => {

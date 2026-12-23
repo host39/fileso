@@ -1,19 +1,25 @@
 import type { ShareAccess, SharedFolder, Sharing } from "@fileso/contracts";
 import Button from "@web/components/Button/Button";
 import { Icon } from "@web/components/Icon/Icon";
-import { OnlinePill } from "@web/components/OnlinePill";
+import { Info } from "@web/components/Popup/Info";
+import { Menu } from "@web/components/Popup/Menu";
 import { nameOf, type Place } from "@web/files/place";
 import { attempt } from "@web/phone/attempt";
+import { Card, CardRow, Online, Section } from "@web/phone/components/Card";
 import { ConnectionSheet } from "@web/phone/components/ConnectionSheet";
 import { FolderPicker } from "@web/phone/components/FolderPicker";
-import { Tile } from "@web/phone/components/Tile";
 import { TopBar } from "@web/phone/components/TopBar";
 import { phoneModel, useConnections, useNames, usePeers } from "@web/phone/connections";
 import { changeSharing, useSharing } from "@web/phone/sharing";
-import { Toggle } from "@web/routes/settings/fields";
+import { Choice, Toggle } from "@web/routes/settings/fields";
 import { type FC, useState } from "react";
 
 const placeOf = ({ share, path }: SharedFolder): Place => ({ device: null, share, path });
+
+const ACCESS = [
+  ["read_only", "Read Only"],
+  ["read_write", "Read Write"],
+] as const;
 
 /** Chooses which folders of this phone the owner's other devices can open. */
 export const SharingPage: FC = () => {
@@ -47,13 +53,16 @@ export const SharingPage: FC = () => {
     <div className="flex h-full flex-col">
       <TopBar title="Share From This Phone" />
       <main className="min-h-0 flex-1 overflow-y-auto pb-6">
-        <div className="mt-2 flex items-center justify-between gap-3 border-y border-line bg-panel px-4 py-4">
-          <span>
-            <b className="block text-[15px] font-semibold">Share With My Devices</b>
-            <span className="hint text-xs">
+        <div className="mx-3 mt-1 flex items-center justify-between gap-3 rounded-2xl bg-panel px-4 py-4">
+          <div className="min-w-0">
+            <p className="flex items-center gap-1 text-[15px] font-medium">
+              Share With My Devices
+              <Info text="Your other devices see only the folders in the list below. Everything else on this phone stays private. While sharing is on, Fileso stays active in the background, which uses some battery." />
+            </p>
+            <p className="hint text-[13px]">
               {server ? `Through ${server.name}` : "Needs a connection to a Fileso server"}
-            </span>
-          </span>
+            </p>
+          </div>
           {server ? (
             <Toggle
               label="Share With My Devices"
@@ -68,93 +77,87 @@ export const SharingPage: FC = () => {
           )}
         </div>
         {servers.length > 1 && (
-          <label className="flex items-center justify-between gap-3 border-b border-line bg-panel px-4 py-2.5">
+          <div className="mx-3 mt-2.5 flex items-center justify-between gap-3 rounded-2xl bg-panel px-4 py-3 text-[15px] font-medium">
             Server
-            <select
-              className="field h-10 w-auto"
-              disabled={isBusy}
+            <Choice
+              label="Server"
               value={server?.id}
-              onChange={(event) => change({ connection: event.target.value })}
-            >
-              {servers.map(({ id, name }) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
+              options={servers.map(({ id, name }) => [id, name] as const)}
+              onChange={(connection) => connection && void change({ connection })}
+            />
+          </div>
         )}
 
-        <div className="flex items-center justify-between pt-3 pr-4 pb-1.5">
-          <h2 className="list-heading">Shared Folders</h2>
-          <Button className="h-9" icon="plus" disabled={isBusy} onClick={() => setOpen("folder")}>
-            Add Folder
-          </Button>
-        </div>
-        <ul className="border-t border-line empty:hidden">
-          {folders.map((folder, index) => {
-            const place = placeOf(folder);
-            const name = folder.path ? nameOf(place) : names.share(place);
-            return (
-              <li key={names.route(place)} className="list-row gap-3 bg-panel px-4 py-1.5">
-                <Tile icon="folder" color="text-folder" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{name}</span>
-                  <span className="hint block truncate text-xs">{names.route(place)}</span>
-                </span>
-                <select
-                  aria-label={`Access to ${name}`}
-                  className="field h-9 w-auto"
-                  disabled={isBusy}
-                  value={folder.access}
-                  onChange={(event) => changeFolder(index, event.target.value as ShareAccess)}
-                >
-                  <option value="read_only">Read Only</option>
-                  <option value="read_write">Read Write</option>
-                </select>
-                <button
-                  type="button"
-                  aria-label={`Stop sharing ${name}`}
-                  disabled={isBusy}
-                  className="hint -mr-2 flex size-10 items-center justify-center"
-                  onClick={() => changeFolder(index, null)}
-                >
-                  <Icon name="close" size={17} />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-        <p className="hint px-4 py-3">
-          {folders.length === 0
-            ? "No folder is shared. "
-            : "Your other devices see only the folders in this list. "}
-          Everything else on this phone stays private. While sharing is on, Fileso stays active in
-          the background, which uses some battery.
-        </p>
+        <Section
+          title="Shared Folders"
+          end={
+            <Button
+              className="h-10"
+              icon="plus"
+              disabled={isBusy}
+              onClick={() => setOpen("folder")}
+            >
+              Add Folder
+            </Button>
+          }
+        >
+          {folders.length > 0 ? (
+            <Card>
+              {folders.map((folder, index) => {
+                const place = placeOf(folder);
+                const name = folder.path ? nameOf(place) : names.share(place);
+                return (
+                  <CardRow
+                    key={names.route(place)}
+                    icon="folder"
+                    title={name}
+                    hint={names.route(place)}
+                  >
+                    <Menu
+                      label={`Access to ${name}`}
+                      disabled={isBusy}
+                      className="btn px-3.5"
+                      items={[
+                        ...ACCESS.map(([access, label]) => ({
+                          label,
+                          isChosen: access === folder.access,
+                          run: () => void changeFolder(index, access),
+                        })),
+                        {
+                          label: "Stop Sharing",
+                          isDanger: true,
+                          run: () => void changeFolder(index, null),
+                        },
+                      ]}
+                    >
+                      {ACCESS.find(([access]) => access === folder.access)?.[1]}
+                      <Icon name="down" size={14} />
+                    </Menu>
+                  </CardRow>
+                );
+              })}
+            </Card>
+          ) : (
+            <p className="hint px-1">No folder is shared.</p>
+          )}
+        </Section>
 
         {peers.length > 0 && (
-          <>
-            <h2 className="list-heading">Your Devices</h2>
-            <ul className="border-t border-line">
-              {peers.map(({ id, name, online }) => (
-                <li key={id} className="list-row gap-3 bg-panel px-4">
-                  <Tile
-                    icon={status.device && id.endsWith(status.device) ? "phone" : "device"}
-                    color="text-ink-soft"
-                  />
-                  <span className="min-w-0 flex-1 truncate">{name}</span>
-                  <OnlinePill isOnline={online} />
-                </li>
+          <Section title="Your Devices">
+            <Card>
+              {peers.map(({ id, name, kind, online }) => (
+                <CardRow key={id} icon={kind} title={name}>
+                  <Online isOnline={online} />
+                </CardRow>
               ))}
-            </ul>
-          </>
+            </Card>
+          </Section>
         )}
       </main>
       {open === "connection" && <ConnectionSheet connection={null} onClose={() => setOpen(null)} />}
       {open === "folder" && (
         <FolderPicker
-          title="Share a Folder"
+          title="Share A Folder"
           onClose={() => setOpen(null)}
           onPick={({ share, path }) => {
             setOpen(null);

@@ -34,7 +34,7 @@ type LineProps = {
 
 export const Line: FC<LineProps> = ({ title, info, detail, children }) => (
   <div className="flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-line py-3">
-    <div className="min-w-0 flex-[1_1_160px]">
+    <div className="min-w-0 flex-[1_1_100px]">
       <p className="flex items-center gap-1 font-medium wrap-anywhere">
         {title}
         {info && <Info text={info} />}
@@ -121,6 +121,6 @@ export const Toggle: FC<ToggleProps> = ({ isOn, label, onChange, isDisabled }) =
     className={`flex h-6 w-11 flex-none items-center rounded-full p-0.5 transition disabled:opacity-50 ${isOn ? "justify-end bg-accent" : "bg-line-strong"}`}
     onClick={() => onChange(!isOn)}
   >
-    <span className="size-5 rounded-full bg-white" />
+    <span className={`size-5 rounded-full ${isOn ? "bg-accent-label" : "bg-white"}`} />
   </button>
 );

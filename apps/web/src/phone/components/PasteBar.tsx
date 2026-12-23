@@ -48,7 +48,7 @@ export const PasteBar: FC<PasteBarProps> = ({ folder, isReadOnly, present }) => 
   return (
     <section
       aria-label="Paste"
-      className="flex flex-none items-center gap-2 border-t border-line bg-panel px-4 py-2.5"
+      className="mx-3 mb-3 flex flex-none items-center gap-2 rounded-2xl bg-panel px-4 py-2.5 shadow-[0_1px_4px_rgb(0_0_0/0.2)]"
     >
       <p className="min-w-0 flex-1">
         <b className="font-semibold">{count(held.items.length, "Item")}</b>

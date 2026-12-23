@@ -30,7 +30,7 @@
   --row: 44px;
 }
 
-:root[data-theme="dark"] {
+[data-theme="dark"] {
   color-scheme: dark;
   --page: #131417;
   --panel: #1e2024;
@@ -263,6 +263,15 @@
 
   .floating {
     @apply rounded-2xl bg-panel text-ink shadow-[0_4px_24px_rgb(0_0_0/0.18)] dark:bg-quiet dark:shadow-[0_4px_24px_rgb(0_0_0/0.5)];
+  }
+
+  .round-check {
+    @apply grid size-6 appearance-none place-content-center rounded-full border-2 border-line-strong bg-transparent checked:border-accent checked:bg-accent;
+
+    &:checked::before {
+      content: "";
+      @apply mb-0.5 h-3 w-1.5 rotate-45 border-r-2 border-b-2 border-accent-label;
+    }
   }
 
   .notice-read-only {

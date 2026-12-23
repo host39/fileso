@@ -111,14 +111,16 @@ async function returnToApp() {
 
 const button = (name) => page.getByRole("button", { name, exact: true });
 const row = (name) => page.getByRole("listitem").filter({ hasText: name });
-const open = (name) => row(name).getByRole("button").click();
-const select = (name) =>
-  page.getByRole("checkbox", { name: `Select ${name}`, exact: true }).check();
-const goToStart = async () => {
-  while (!(await button("Settings").isVisible())) {
-    await button("Back").click();
-    await page.waitForTimeout(200);
-  }
+const open = (name) => row(name).getByRole("button").first().click();
+const tab = (name) =>
+  page.getByRole("navigation", { name: "Fileso" }).getByRole("link", { name, exact: true });
+/** The first one is selected from its menu, and brings a box for each of the others. */
+const select = async (name) => {
+  const box = page.getByRole("checkbox", { name: `Select ${name}`, exact: true });
+  if (await box.isVisible()) return box.check();
+  await button(`Actions for ${name}`).click();
+  await button("Select").click();
+  await box.waitFor();
 };
 const more = async (name) => {
   await button("More Options").click();
@@ -133,13 +135,13 @@ const steps = {
   "shows the files once access is given": async () => {
     shell(`appops set --uid ${APP} MANAGE_EXTERNAL_STORAGE allow`);
     shell(`am start -W -n ${APP}/.MainActivity`);
-    await page.getByRole("link", { name: /Phone Storage/ }).click();
+    await page.getByRole("link", { name: /^This Phone/ }).click();
     await open("Documents");
     await open("Fileso Test");
     await row("note.txt").waitFor();
   },
   "makes a folder": async () => {
-    await more("New Folder");
+    await button("New Folder").click();
     await page.getByRole("textbox").fill("Made Here");
     await page.keyboard.press("Enter");
     await page.getByText("This folder is empty.").waitFor();
@@ -201,7 +203,9 @@ const steps = {
   },
   "shows a picture": async () => {
     await open("pixel.png");
-    await page.waitForFunction(() => document.querySelector("img")?.naturalWidth === 1);
+    await page.waitForFunction(
+      () => document.querySelector('[alt="pixel.png"]')?.naturalWidth === 1
+    );
   },
   "opens a file with another app": async () => {
     await button("Open With").click();
@@ -213,7 +217,7 @@ const steps = {
   "copies to a memory card and moves from it": async () => {
     await select("note.txt");
     await button("Copy").click();
-    await goToStart();
+    await tab("Home").click();
     const card = page.getByRole("link", { name: /used$/ }).nth(1);
     await card.waitFor();
     const share = decodeURIComponent((await card.getAttribute("href")).split("/")[2]);
@@ -226,7 +230,7 @@ const steps = {
     await select("note.txt");
     await more("Move");
     await button("Back").click();
-    await page.getByRole("link", { name: /Phone Storage/ }).click();
+    await page.getByRole("link", { name: /^This Phone/ }).click();
     await open("Documents");
     await open("Fileso Test");
     await open("Made Here");
@@ -236,7 +240,7 @@ const steps = {
     assert.ok(!exists(`${folder}/note.txt`));
   },
   "adds a connection": async () => {
-    await goToStart();
+    await tab("Network").click();
     await button("Add Connection").click();
     await button("WebDAV").click();
     await page.getByLabel("Name", { exact: true }).fill("Test Server");
@@ -253,7 +257,8 @@ const steps = {
     await row("slow.bin").waitFor();
   },
   "downloads while another app is in front": async () => {
-    await button("Download slow.bin").click();
+    await button("Actions for slow.bin").click();
+    await button("Download To Phone").click();
     await until(staysActive, "the service that keeps the app alive");
     shell("input keyevent KEYCODE_HOME");
     await until(() => !inFront().includes(APP), "the start screen of the phone");
@@ -267,10 +272,11 @@ const steps = {
     await device.close();
     shell(`am force-stop ${APP}`);
     await connect();
+    await tab("Network").click();
     await page.getByRole("link", { name: /Test Server/ }).click();
     await row("slow.bin").waitFor();
-    await goToStart();
-    await page.getByRole("link", { name: /Phone Storage/ }).click();
+    await tab("Home").click();
+    await page.getByRole("link", { name: /^This Phone/ }).click();
     await open("Documents");
     await open("Fileso Test");
     await open("Made Here");

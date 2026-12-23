@@ -9,8 +9,8 @@ import { type FC, useEffect, useRef, useState } from "react";
 type PreviewProps = {
   entry: EntryDto;
   place: Place;
-  /** An address the browser can load the file from. */
-  link: (place: Place) => Promise<string>;
+  /** An address the browser can load the file from. Only the icon is shown without it. */
+  link?: (place: Place) => Promise<string>;
   className?: string;
 };
 
@@ -19,11 +19,11 @@ export const Preview: FC<PreviewProps> = ({ entry, place, link, className = "" }
   const box = useRef<HTMLDivElement>(null);
   const [isSeen, setSeen] = useState(false);
   const { family, opens } = kindOf(entry);
-  const canShow = hasThumbnail(family, opens, entry.size);
+  const canShow = link !== undefined && hasThumbnail(family, opens, entry.size);
   const { device, share, path } = place;
   const { data: picture } = useQuery({
     queryKey: ["thumbnail", device, share, path, entry.revision],
-    queryFn: async () => makeThumbnail(await link(place), family),
+    queryFn: link && (async () => makeThumbnail(await link(place), family)),
     enabled: isSeen && canShow,
     staleTime: Number.POSITIVE_INFINITY,
     retry: false,

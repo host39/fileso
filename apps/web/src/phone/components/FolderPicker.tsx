@@ -21,9 +21,9 @@ export const FolderPicker: FC<FolderPickerProps> = ({ title, onPick, onClose }) 
   return (
     <SheetFrame label={title} onClose={onClose}>
       <div className="flex h-[70dvh] flex-col px-4 pt-3">
-        <h2 className="text-lg font-semibold">{title}</h2>
+        <h2 className="text-xl font-medium">{title}</h2>
         <p className="hint truncate">{folder ? names.route(folder) : "This Phone"}</p>
-        <ul className="my-3 min-h-0 flex-1 overflow-y-auto rounded-lg border border-line">
+        <ul className="my-3 min-h-0 flex-1 overflow-y-auto rounded-2xl border border-line">
           {folder && <Line icon="up" name="Up" onOpen={() => setFolder(parent(folder))} />}
           {folder ? (
             <Inner folder={folder} onOpen={setFolder} />
@@ -71,10 +71,10 @@ const Line: FC<LineProps> = ({ icon, name, onOpen }) => (
   <li>
     <button
       type="button"
-      className="flex h-12 w-full items-center gap-3 border-b border-line px-3 text-left active:bg-panel-hover"
+      className="flex h-12 w-full items-center gap-3 border-b border-line px-3 text-left active:bg-quiet"
       onClick={onOpen}
     >
-      <Icon name={icon} size={19} className={icon === "folder" ? "text-folder" : ""} />
+      <Icon name={icon} size={19} className="text-ink-soft" />
       <span className="truncate">{name}</span>
     </button>
   </li>
