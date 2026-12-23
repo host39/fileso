@@ -1,5 +1,6 @@
 import { describe } from "@web/api/client";
 import Button from "@web/components/Button/Button";
+import { IconButton } from "@web/components/Button/IconButton";
 import { Icon } from "@web/components/Icon/Icon";
 import { formatSize } from "@web/files/format";
 import { label, nameOf, parent } from "@web/files/place";
@@ -17,15 +18,16 @@ export const TransferRow: FC<{ transfer: Transfer }> = ({ transfer }) => {
 
   if (state === "finished") {
     return (
-      <li className="flex flex-wrap items-center gap-x-3 px-4 py-2.5">
-        <Icon name="check" className="text-accent" />
+      <li className="flex flex-wrap items-center gap-x-4 border-b border-line px-6 py-3.5">
+        <Icon name="check" size={20} className="text-online" />
         <span className="min-w-0 flex-1 wrap-anywhere">
           <b className="font-semibold">{nameOf(target)}</b>{" "}
           <span className="hint">
-            {from ? "copied" : "uploaded"} to {folder}. {message}
+            {from ? "copied" : "uploaded"} to {folder}
+            {message && `. ${message}`}
           </span>
         </span>
-        <span className="hint font-mono text-xs">
+        <span className="measure">
           {size > 0 && `${formatSize(size)} · `}
           {finishedAt && TIME.format(finishedAt)}
         </span>
@@ -38,18 +40,15 @@ export const TransferRow: FC<{ transfer: Transfer }> = ({ transfer }) => {
 
   return (
     <Row
-      icon={from ? "copy" : "upload"}
       name={nameOf(target)}
-      route={`${from ? "copy" : "upload"} to ${folder}`}
+      route={`${from ? "copy to" : "to"} ${folder}`}
       progress={progressText(transfer)}
       value={progressValue(transfer)}
       isStuck={needsAttention(transfer)}
       message={message}
     >
       {state === "running" && source && (
-        <Button icon="pause" onClick={() => pause(id)}>
-          Pause
-        </Button>
+        <IconButton icon="pause" label="Pause" onClick={() => pause(id)} />
       )}
       {(state === "paused" || state === "failed") && (
         <Button icon="retry" variant="main" onClick={() => resume(id)}>
@@ -61,15 +60,11 @@ export const TransferRow: FC<{ transfer: Transfer }> = ({ transfer }) => {
           <Button variant="main" onClick={() => attempt(settle(id, "keep both"))}>
             Keep Both
           </Button>
-          <Button variant="danger" onClick={() => attempt(settle(id, "replace"))}>
-            Replace
-          </Button>
+          <Button onClick={() => attempt(settle(id, "replace"))}>Replace</Button>
         </>
       )}
       {(source || state !== "running") && (
-        <Button icon="close" onClick={() => attempt(cancel(id))}>
-          Cancel
-        </Button>
+        <IconButton icon="close" label="Cancel" onClick={() => attempt(cancel(id))} />
       )}
     </Row>
   );

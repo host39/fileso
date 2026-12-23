@@ -1,5 +1,6 @@
 import { Dialog } from "@web/components/Dialog/Dialog";
 import path from "@web/routes/path";
+import { showSearch } from "@web/search/open";
 import { createStore, useStore } from "@web/state/storage";
 import { type FC, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
@@ -12,7 +13,7 @@ const GROUPS: [title: string, keys: [action: string, ...keys: string[]][]][] = [
   [
     "Moving Around",
     [
-      ["Find in Folder", "Ctrl", "K"],
+      ["Search", "Ctrl", "K"],
       ["Back", "Alt", "Left"],
       ["Forward", "Alt", "Right"],
       ["Up One Folder", "Alt", "Up"],
@@ -26,6 +27,7 @@ const GROUPS: [title: string, keys: [action: string, ...keys: string[]][]][] = [
     [
       ["Copy", "Ctrl", "C"],
       ["Paste", "Ctrl", "V"],
+      ["Rename", "F2"],
       ["Delete", "Delete"],
       ["New Folder", "Alt", "N"],
       ["Upload", "Ctrl", "U"],
@@ -33,14 +35,15 @@ const GROUPS: [title: string, keys: [action: string, ...keys: string[]][]][] = [
     ],
   ],
   [
-    "Selection and View",
+    "Selection And View",
     [
       ["Select Next", "Down"],
       ["Select Previous", "Up"],
       ["Select All", "Ctrl", "A"],
       ["Clear Selection", "Esc"],
-      ["Details View", "Ctrl", "1"],
-      ["Icons View", "Ctrl", "2"],
+      ["Show Details", "I"],
+      ["List View", "Ctrl", "1"],
+      ["Grid View", "Ctrl", "2"],
     ],
   ],
 ];
@@ -60,7 +63,7 @@ export function isElsewhere(event: KeyboardEvent): boolean {
   const target = event.target as HTMLElement;
   return (
     target.matches("input:not([type=checkbox]), textarea, select") ||
-    document.querySelector("dialog[open]") !== null
+    document.querySelector("dialog[open], [role=menu]:popover-open") !== null
   );
 }
 
@@ -72,6 +75,7 @@ export const Shortcuts: FC = () => {
       if (isElsewhere(event)) return;
       const shortcut = shortcutOf(event);
       if (shortcut === "?") showShortcuts();
+      else if (shortcut === "ctrl+k") showSearch();
       else if (shortcut === "ctrl+j") navigate(path.transfers);
       else return;
       event.preventDefault();
@@ -82,17 +86,14 @@ export const Shortcuts: FC = () => {
 
   if (!useStore(isShown)) return null;
   return (
-    <Dialog title="Keyboard Shortcuts" className="max-w-[820px]" onClose={() => isShown.set(false)}>
-      <div className="grid gap-x-6 gap-y-4 sm:grid-cols-3">
+    <Dialog title="Keyboard Shortcuts" className="max-w-[900px]" onClose={() => isShown.set(false)}>
+      <div className="grid gap-x-8 gap-y-4 sm:grid-cols-3">
         {GROUPS.map(([title, shortcuts]) => (
           <section key={title}>
-            <h3 className="pb-1.5 font-semibold">{title}</h3>
+            <h3 className="hint pb-1.5 font-semibold">{title}</h3>
             <dl>
               {shortcuts.map(([action, ...keys]) => (
-                <div
-                  key={action}
-                  className="flex items-center justify-between gap-2 border-t border-line py-1.5"
-                >
+                <div key={action} className="flex h-10 items-center justify-between gap-2">
                   <dt>{action}</dt>
                   <dd className="flex gap-1">
                     {keys.map((key) => (

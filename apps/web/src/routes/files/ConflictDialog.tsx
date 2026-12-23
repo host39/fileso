@@ -19,10 +19,10 @@ export const ConflictDialog: FC<ConflictDialogProps> = ({ names, onChoose, onClo
     onClose={onClose}
     footer={
       <>
-        <Button onClick={() => onChoose("skip")}>Skip</Button>
-        <Button variant="danger" onClick={() => onChoose("replace")}>
-          Replace
+        <Button variant="bare" onClick={() => onChoose("skip")}>
+          Skip
         </Button>
+        <Button onClick={() => onChoose("replace")}>Replace</Button>
         <Button variant="main" onClick={() => onChoose("keep both")}>
           Keep Both
         </Button>

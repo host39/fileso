@@ -4,10 +4,10 @@ import type { FC } from "react";
 
 export const AccessPill: FC<{ access: ShareAccess }> = ({ access }) =>
   access === "read_only" ? (
-    <span className="pill bg-warn-soft text-warn">
-      <Icon name="lock" size={11} />
+    <span className="pill pill-locked">
+      <Icon name="lock" size={12} />
       Read Only
     </span>
   ) : (
-    <span className="pill bg-accent-soft text-accent-ink">Read Write</span>
+    <span className="pill pill-on">Read Write</span>
   );

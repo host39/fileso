@@ -1,7 +1,8 @@
 import { QueryClient, queryOptions, useQuery } from "@tanstack/react-query";
 import { isConnectionProblem } from "@web/api/client";
 import { fetchDevices } from "@web/api/routes/devices";
-import { fetchFolder, fetchShares } from "@web/api/routes/files";
+import { fetchDisks, fetchFolder, fetchShares } from "@web/api/routes/files";
+import { fetchServer } from "@web/api/routes/server";
 import type { Place } from "@web/files/place";
 
 export const queryClient = new QueryClient({
@@ -21,6 +22,21 @@ export function sharesQuery(device: string | null) {
     queryFn: ({ signal }) => fetchShares(device, signal),
   });
 }
+
+export function disksQuery(device: string | null) {
+  return queryOptions({
+    queryKey: ["disks", device],
+    queryFn: () => fetchDisks(device),
+    refetchInterval: 60_000,
+  });
+}
+
+/** What the operator called and set up. It only changes when the server starts again. */
+export const serverQuery = queryOptions({
+  queryKey: ["server"],
+  queryFn: fetchServer,
+  staleTime: Number.POSITIVE_INFINITY,
+});
 
 export function folderQuery(folder: Place) {
   return queryOptions({

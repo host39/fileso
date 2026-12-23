@@ -8,6 +8,8 @@ import type { ConnectionRequest } from "@contracts/generated/ConnectionRequest";
 import type { CopyResult } from "@contracts/generated/CopyResult";
 import type { CreateFolderRequest } from "@contracts/generated/CreateFolderRequest";
 import type { DeviceDto } from "@contracts/generated/DeviceDto";
+import type { DeviceKind } from "@contracts/generated/DeviceKind";
+import type { DiskDto } from "@contracts/generated/DiskDto";
 import type { DownloadLink } from "@contracts/generated/DownloadLink";
 import type { DownloadRequest } from "@contracts/generated/DownloadRequest";
 import type { EntryDto } from "@contracts/generated/EntryDto";
@@ -24,6 +26,9 @@ import type { PlaceDto } from "@contracts/generated/PlaceDto";
 import type { ReadyResponse } from "@contracts/generated/ReadyResponse";
 import type { RegisterDeviceRequest } from "@contracts/generated/RegisterDeviceRequest";
 import type { RegisteredDevice } from "@contracts/generated/RegisteredDevice";
+import type { SearchResult } from "@contracts/generated/SearchResult";
+import type { ServerDto } from "@contracts/generated/ServerDto";
+import type { ServerShareDto } from "@contracts/generated/ServerShareDto";
 import type { SettleTransferRequest } from "@contracts/generated/SettleTransferRequest";
 import type { ShareAccess } from "@contracts/generated/ShareAccess";
 import type { ShareDto } from "@contracts/generated/ShareDto";
@@ -47,6 +52,8 @@ export type { CopyResult } from "@contracts/generated/CopyResult";
 export type { CreateFolderRequest } from "@contracts/generated/CreateFolderRequest";
 export type { DetailsResponse } from "@contracts/generated/DetailsResponse";
 export type { DeviceDto } from "@contracts/generated/DeviceDto";
+export type { DeviceKind } from "@contracts/generated/DeviceKind";
+export type { DiskDto } from "@contracts/generated/DiskDto";
 export type { DownloadLink } from "@contracts/generated/DownloadLink";
 export type { DownloadRequest } from "@contracts/generated/DownloadRequest";
 export type { EntryDto } from "@contracts/generated/EntryDto";
@@ -64,6 +71,9 @@ export type { PlaceDto } from "@contracts/generated/PlaceDto";
 export type { ReadyResponse } from "@contracts/generated/ReadyResponse";
 export type { RegisterDeviceRequest } from "@contracts/generated/RegisterDeviceRequest";
 export type { RegisteredDevice } from "@contracts/generated/RegisteredDevice";
+export type { SearchResult } from "@contracts/generated/SearchResult";
+export type { ServerDto } from "@contracts/generated/ServerDto";
+export type { ServerShareDto } from "@contracts/generated/ServerShareDto";
 export type { SettleTransferRequest } from "@contracts/generated/SettleTransferRequest";
 export type { ShareAccess } from "@contracts/generated/ShareAccess";
 export type { ShareDto } from "@contracts/generated/ShareDto";
@@ -132,9 +142,34 @@ export const entrySchema = z.object({
   kind: entryTypeSchema,
   isLink: z.boolean(),
   size: z.number().int().nonnegative(),
+  items: z.number().int().nonnegative().nullable(),
   modifiedAt: z.iso.datetime().nullable(),
   revision: z.string(),
 }) satisfies z.ZodType<EntryDto>;
+
+export const searchResultSchema = z.object({
+  items: z.array(entrySchema),
+  complete: z.boolean(),
+}) satisfies z.ZodType<SearchResult>;
+
+export const diskSchema = z.object({
+  shares: z.array(z.string()),
+  size: z.number().nonnegative(),
+  free: z.number().nonnegative(),
+}) satisfies z.ZodType<DiskDto>;
+
+export const serverShareSchema = z.object({
+  name: z.string(),
+  access: shareAccessSchema,
+  folder: z.string(),
+  networks: z.array(z.string()),
+}) satisfies z.ZodType<ServerShareDto>;
+
+export const serverSchema = z.object({
+  name: z.string(),
+  uploadsKeptDays: z.number().int().nonnegative(),
+  shares: z.array(serverShareSchema),
+}) satisfies z.ZodType<ServerDto>;
 
 export const createFolderRequestSchema = z.object({
   path: z.string(),
@@ -225,9 +260,17 @@ export const downloadLinkSchema = z.object({
   url: z.string().startsWith("/api/"),
 }) satisfies z.ZodType<DownloadLink>;
 
+export const deviceKindSchema = z.enum([
+  "desktop",
+  "laptop",
+  "phone",
+  "server",
+]) satisfies z.ZodType<DeviceKind>;
+
 export const deviceSchema = z.object({
   id: z.uuid(),
   name: z.string(),
+  kind: deviceKindSchema,
   online: z.boolean(),
   createdAt: z.iso.datetime(),
   seenAt: z.iso.datetime().nullable(),
@@ -235,6 +278,7 @@ export const deviceSchema = z.object({
 
 export const registerDeviceRequestSchema = z.object({
   name: z.string().trim().min(1).max(64),
+  kind: deviceKindSchema,
 }) satisfies z.ZodType<RegisterDeviceRequest>;
 
 export const registeredDeviceSchema = z.object({

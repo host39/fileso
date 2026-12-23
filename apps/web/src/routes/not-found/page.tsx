@@ -17,16 +17,16 @@ const NotFoundPage: FC = () => {
         alt="Illustration of a page not found error"
         className="mx-auto mb-6 h-96 w-auto"
       />
-      <p className="text-sm font-medium uppercase tracking-[0.2em] text-ink-soft">404</p>
+      <p className="text-sm font-medium uppercase tracking-wider text-ink-soft">404</p>
       <h1 className="mt-2 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-        Page not found
+        Page Not Found
       </h1>
       <p className="mt-3 text-sm text-ink-soft sm:text-base">
         The page you are looking for does not exist or may have been moved.
       </p>
       <div className="mt-6 flex justify-center">
         <Button onClick={() => navigate(path.home)} variant="main">
-          Back to home
+          Go Home
         </Button>
       </div>
     </CenteredPage>

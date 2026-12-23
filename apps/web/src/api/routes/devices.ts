@@ -1,5 +1,6 @@
 import {
   type DeviceDto,
+  type DeviceKind,
   detailsResponseSchema,
   deviceSchema,
   listResponseSchema,
@@ -16,8 +17,9 @@ export async function fetchDevices(base = ""): Promise<DeviceDto[]> {
   return (await fetchJson(`${base}/devices`, devices)).items;
 }
 
-export async function registerDevice(name: string): Promise<RegisteredDevice> {
-  return (await fetchJson("/devices", registered, { method: "POST", body: { name } })).data;
+export async function registerDevice(name: string, kind: DeviceKind): Promise<RegisteredDevice> {
+  const body = { name, kind };
+  return (await fetchJson("/devices", registered, { method: "POST", body })).data;
 }
 
 export async function removeDevice(id: string): Promise<void> {

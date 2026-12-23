@@ -2,33 +2,26 @@ import { Icon, type IconName } from "@web/components/Icon/Icon";
 import type { ButtonHTMLAttributes, FC } from "react";
 
 type ButtonProps = {
-  variant?: "plain" | "main" | "danger" | "bare";
+  variant?: "plain" | "main" | "danger" | "bare" | "soft";
   icon?: IconName;
-  /** The name of a button that shows only its icon. */
-  label?: string;
 } & ButtonHTMLAttributes<HTMLButtonElement>;
 
-const VARIANTS = { plain: "", main: "btn-main", danger: "btn-danger", bare: "btn-bare" };
+const VARIANTS = {
+  plain: "",
+  main: "btn-main",
+  danger: "btn-danger",
+  bare: "btn-bare",
+  soft: "btn-soft",
+};
 
-const Button: FC<ButtonProps> = ({
-  children,
-  className = "",
-  variant = "plain",
-  icon,
-  label,
-  type = "button",
-  ...rest
-}) => (
-  <button
-    type={type}
-    aria-label={label}
-    title={label}
-    className={`btn ${VARIANTS[variant]} ${children ? "" : "btn-icon"} ${className}`}
-    {...rest}
-  >
-    {icon && <Icon name={icon} size={14} />}
-    {children}
-  </button>
-);
+const Button: FC<ButtonProps> = (props) => {
+  const { children, className = "", variant = "plain", icon, type = "button", ...rest } = props;
+  return (
+    <button type={type} className={`btn ${VARIANTS[variant]} ${className}`} {...rest}>
+      {icon && <Icon name={icon} size={16} />}
+      {children}
+    </button>
+  );
+};
 
 export default Button;

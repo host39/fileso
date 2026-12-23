@@ -20,10 +20,18 @@ export function formatProgress(done: number, total: number): string {
 }
 
 const DAY = new Intl.DateTimeFormat("en-US", { dateStyle: "medium" });
+const NEAR_DAY = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
 const MOMENT = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" });
 
 export function formatDay(time: string | null): string {
   return time ? DAY.format(new Date(time)) : "";
+}
+
+/** `Dec 12`, with the year unless it is the one of `now`. */
+export function formatShortDay(time: string | null, now = new Date()): string {
+  if (!time) return "";
+  const day = new Date(time);
+  return (day.getFullYear() === now.getFullYear() ? NEAR_DAY : DAY).format(day);
 }
 
 export function formatMoment(time: string | null): string {

@@ -3,22 +3,15 @@ import { z } from "zod";
 
 const KEY = "fileso.settings";
 
-export const ACCENTS = [
-  { name: "Teal", color: "#0e7c72" },
-  { name: "Blue", color: "#2b5fb8" },
-  { name: "Purple", color: "#7344b8" },
-  { name: "Orange", color: "#a8540a" },
-  { name: "Slate", color: "#38484f" },
-] as const;
+/** Their colors are in `main.css`, for each theme. */
+export const ACCENTS = ["cobalt", "coral", "green", "purple", "slate"] as const;
 
 const settingsSchema = z.object({
   theme: z.enum(["light", "dark", "system"]).catch("system"),
-  accent: z
-    .string()
-    .regex(/^#[0-9a-f]{6}$/i)
-    .catch(ACCENTS[0].color),
-  density: z.enum(["compact", "comfortable"]).catch("compact"),
-  view: z.enum(["details", "icons"]).catch("details"),
+  accent: z.enum(ACCENTS).catch("cobalt"),
+  density: z.enum(["compact", "comfortable"]).catch("comfortable"),
+  view: z.enum(["list", "grid"]).catch("grid"),
+  showDetails: z.boolean().catch(false),
   openOnStart: z.enum(["last", "first"]).catch("last"),
   lastFolder: z.string().startsWith("/").nullable().catch(null),
   autoResume: z.boolean().catch(true),
@@ -59,7 +52,7 @@ export function applyAppearance(): void {
     const root = document.documentElement;
     root.dataset.theme = theme === "system" ? (dark.matches ? "dark" : "light") : theme;
     root.dataset.density = density;
-    root.style.setProperty("--accent", accent);
+    root.dataset.accent = accent;
   };
   dark.addEventListener("change", apply);
   store.subscribe(apply);

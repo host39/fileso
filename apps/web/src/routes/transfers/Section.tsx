@@ -1,12 +1,18 @@
 import type { FC, ReactNode } from "react";
 
-type SectionProps = { title: string; count: number; children: ReactNode };
+type SectionProps = {
+  title: string;
+  /** Left out where the number does not matter. */
+  count?: number;
+  children: ReactNode;
+};
 
 export const Section: FC<SectionProps> = ({ title, count, children }) => (
-  <section aria-label={title} className="card">
-    <h2 className="border-b border-line px-4 py-2.5 text-sm font-semibold">
-      {title} <span className="hint font-normal">{count}</span>
+  <section aria-label={title} className="pt-3">
+    <h2 className="flex h-9 items-center gap-2 px-6 font-semibold text-ink-soft">
+      {title}
+      {count !== undefined && <span className="pill min-w-[22px] justify-center">{count}</span>}
     </h2>
-    <ul className="divide-y divide-line">{children}</ul>
+    <ul>{children}</ul>
   </section>
 );

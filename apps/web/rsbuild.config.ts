@@ -6,6 +6,14 @@ export default defineConfig({
   plugins: [pluginReact()],
   html: {
     title: "Fileso",
+    favicon: "./src/assets/images/favicon.svg",
+    appIcon: {
+      icons: [{ src: "./src/assets/images/apple-touch-icon-180.png", size: 180 }],
+    },
+  },
+  output: {
+    // The server's content security policy takes fonts only as files.
+    dataUriLimit: { font: 0 },
   },
   server: {
     port: 4000,

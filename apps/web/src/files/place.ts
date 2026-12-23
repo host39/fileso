@@ -24,9 +24,19 @@ export function isSame(a: Place, b: Place): boolean {
   return a.device === b.device && a.share === b.share && a.path === b.path;
 }
 
+/** A share as people read it: `photos-2026` is `Photos 2026`. */
+export function shareTitle(share: string): string {
+  return share.replaceAll("-", " ").replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
+}
+
+/** What a place is called on the screen. */
+export function titleOf(place: Place): string {
+  return place.path.split("/").pop() || shareTitle(place.share);
+}
+
 /** `Media › Videos` */
 export function label(place: Place): string {
-  return [place.share, ...place.path.split("/").filter(Boolean)].join(" › ");
+  return [shareTitle(place.share), ...place.path.split("/").filter(Boolean)].join(" › ");
 }
 
 /** The address of a folder in this app. */
