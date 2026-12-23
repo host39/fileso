@@ -6,7 +6,7 @@ use async_trait::async_trait;
 use bytes::Bytes;
 use futures_core::Stream;
 
-use crate::domains::files::entities::{Entry, Place};
+use crate::domains::files::entities::{Entry, Place, ShareName};
 use crate::shared::errors::DomainResult;
 use crate::shared::types::{PaginatedResult, PaginationOptions};
 
@@ -27,6 +27,16 @@ pub struct Copied {
     pub entry: Entry,
     /// Links and special files inside a copied folder, which are left out.
     pub skipped: u64,
+}
+
+/// The disk a share is on.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Disk {
+    /// Tells the disks of one store apart.
+    pub id: u64,
+    /// Bytes.
+    pub size: u64,
+    pub free: u64,
 }
 
 /// A file opened for reading. It keeps showing the content it was opened with, also when the path
@@ -50,6 +60,13 @@ pub trait FileStore: Send + Sync {
         folder: &Place,
         page: PaginationOptions,
     ) -> DomainResult<PaginatedResult<Entry>>;
+
+    /// How many entries each folder holds, without hidden ones. `None` where counting is not
+    /// possible or would keep the caller waiting.
+    async fn count(&self, folders: Vec<Place>) -> Vec<Option<u64>>;
+
+    /// `None` when the store cannot tell.
+    async fn disk(&self, share: &ShareName) -> DomainResult<Option<Disk>>;
 
     async fn open(&self, place: &Place) -> DomainResult<Box<dyn OpenFile>>;
 

@@ -3,7 +3,7 @@ use std::time::SystemTime;
 
 use uuid::Uuid;
 
-use crate::domains::devices::entities::{Device, DeviceKey, DeviceName};
+use crate::domains::devices::entities::{Device, DeviceKey, DeviceKind, DeviceName};
 use crate::domains::devices::repositories::DeviceRepository;
 use crate::domains::files::Caller;
 use crate::shared::errors::{DomainError, DomainResult};
@@ -31,11 +31,13 @@ impl DeviceService {
         &self,
         caller: Caller,
         name: DeviceName,
+        kind: DeviceKind,
     ) -> DomainResult<(Device, DeviceKey)> {
         Self::admit(caller)?;
         let device = Device {
             id: Uuid::new_v4(),
             name,
+            kind,
             created_at: SystemTime::now(),
             seen_at: None,
         };

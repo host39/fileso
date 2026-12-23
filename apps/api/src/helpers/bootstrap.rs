@@ -47,7 +47,7 @@ impl ApiContext {
             .build()
             .await?;
         let store = Arc::new(open_shares(&shares));
-        let files = Arc::new(FileService::new(shares.shares, store.clone()));
+        let files = Arc::new(FileService::new(shares.shares.clone(), store.clone()));
         let repository = Arc::new(SqlxUploadRepository::new(db.clone()));
         let uploads = Arc::new(UploadService::new(files.clone(), store, repository));
         let devices = DeviceService::new(Arc::new(SqlxDeviceRepository::new(db.clone())));
@@ -57,6 +57,7 @@ impl ApiContext {
             config: config.clone(),
             db: db.clone(),
             auth,
+            shares,
             files,
             uploads,
             devices: Arc::new(devices),

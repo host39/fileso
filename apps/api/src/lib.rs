@@ -21,6 +21,7 @@ use fileso_middleware::{
     request_id, request_logger, security_headers,
 };
 use fileso_routes::FilesState;
+use fileso_storage::Shares;
 use fileso_tunnel::Hub;
 use rsauth::RsAuth;
 
@@ -30,6 +31,7 @@ pub struct AppDependencies {
     pub config: AppConfig,
     pub db: DbPool,
     pub auth: RsAuth,
+    pub shares: Shares,
     pub files: Arc<FileService>,
     pub uploads: Arc<UploadService>,
     pub devices: Arc<DeviceService>,
@@ -40,6 +42,7 @@ pub fn create_app(dependencies: AppDependencies) -> Router {
         config,
         db,
         auth,
+        shares,
         files,
         uploads,
         devices,
@@ -60,6 +63,7 @@ pub fn create_app(dependencies: AppDependencies) -> Router {
     let state = AppState {
         config: Arc::new(config),
         db,
+        shares: Arc::new(shares),
         devices,
         hub: Hub::default(),
         tickets,

@@ -10,8 +10,7 @@ use crate::domains::uploads::repositories::{OpenPart, PartStore, UploadRepositor
 use crate::domains::uploads::services::turns::{Turn, Turns};
 use crate::shared::errors::{DomainError, DomainResult};
 
-/// How long an upload waits for its next byte before it is deleted.
-const PATIENCE: Duration = Duration::from_secs(7 * 24 * 60 * 60);
+const PATIENCE: Duration = Duration::from_secs(UploadService::KEPT_DAYS * 24 * 60 * 60);
 /// How long a finished upload can still be asked about, for a client that missed the answer.
 const MEMORY: Duration = Duration::from_secs(24 * 60 * 60);
 /// A crash loses at most this many received bytes.
@@ -33,6 +32,9 @@ pub struct UploadService {
 }
 
 impl UploadService {
+    /// How long an upload waits for its next byte before it is deleted.
+    pub const KEPT_DAYS: u64 = 7;
+
     pub fn new(
         files: Arc<FileService>,
         parts: Arc<dyn PartStore>,

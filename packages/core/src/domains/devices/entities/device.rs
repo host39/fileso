@@ -9,9 +9,19 @@ use crate::shared::errors::{DomainError, DomainResult};
 pub struct Device {
     pub id: Uuid,
     pub name: DeviceName,
+    pub kind: DeviceKind,
     pub created_at: SystemTime,
     /// When it last connected or disconnected. `None` until it connected once.
     pub seen_at: Option<SystemTime>,
+}
+
+/// What the device is, for its picture.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum DeviceKind {
+    Desktop,
+    Laptop,
+    Phone,
+    Server,
 }
 
 /// What the owner calls the device.

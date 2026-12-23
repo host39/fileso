@@ -44,6 +44,7 @@ pub const STRANGER: &str = "203.0.113.9";
 pub fn config() -> AppConfig {
     AppConfig {
         environment: Environment::Local,
+        server_name: "Attic".to_owned(),
         host: "127.0.0.1".to_owned(),
         port: 3000,
         log_level: LogLevel::Error,
@@ -89,13 +90,14 @@ async fn build(config: AppConfig, shares: Shares) -> Router {
         .build()
         .await
         .expect("rsauth on fakes");
-    let store = Arc::new(LocalStore::new(shares.folders));
-    let files = Arc::new(FileService::new(shares.shares, store.clone()));
+    let store = Arc::new(LocalStore::new(shares.folders.clone()));
+    let files = Arc::new(FileService::new(shares.shares.clone(), store.clone()));
     let uploads = UploadService::new(files.clone(), store, Arc::new(Uploads::default()));
     create_app(AppDependencies {
         db: fileso_database::create_pool(&config.db),
         config,
         auth,
+        shares,
         files,
         uploads: Arc::new(uploads),
         devices: Arc::new(DeviceService::new(Arc::new(Devices::default()))),

@@ -376,3 +376,34 @@ async fn reports_a_share_whose_disk_is_gone() {
         "SHARE_UNAVAILABLE"
     );
 }
+
+#[tokio::test]
+async fn counts_what_folders_hold_without_hidden_entries() {
+    let disk = Disk::new();
+    fs::create_dir(disk.path("inbox/full")).expect("folder");
+    fs::create_dir(disk.path("inbox/empty")).expect("folder");
+    for name in ["a", "b", ".hidden"] {
+        fs::write(disk.path("inbox/full").join(name), "").expect("file");
+    }
+    symlink("../../outside", disk.path("inbox/full/out")).expect("link");
+    let folders = ["inbox/full", "inbox/empty", "inbox/full/out", "inbox/gone"];
+    let counts = disk.store.count(folders.map(place).into()).await;
+    assert_eq!(counts, [Some(3), Some(0), None, None]);
+}
+
+#[tokio::test]
+async fn tells_how_full_the_disk_of_a_share_is() {
+    let disk = Disk::new();
+    let [archive, inbox] = ["archive", "inbox"].map(|name| place(name).share);
+    let first = disk
+        .store
+        .disk(&archive)
+        .await
+        .expect("disk")
+        .expect("known");
+    let second = disk.store.disk(&inbox).await.expect("disk").expect("known");
+    assert_eq!(first.id, second.id);
+    assert!(first.size > 0 && first.free <= first.size);
+    fs::remove_dir(disk.path("inbox")).expect("removed");
+    assert_eq!(code(disk.store.disk(&inbox).await), "SHARE_UNAVAILABLE");
+}

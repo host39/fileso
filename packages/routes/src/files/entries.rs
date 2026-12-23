@@ -2,10 +2,10 @@ use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
 use fileso_contracts::{
-    CopyResult, CreateFolderRequest, DetailsResponse, EntryDto, ErrorResponse, ListResponse,
-    ShareDto, TransferRequest,
+    CopyResult, CreateFolderRequest, DetailsResponse, DiskDto, EntryDto, ErrorResponse,
+    ListResponse, SearchResult, ShareDto, TransferRequest,
 };
-use fileso_core::PaginationOptions;
+use fileso_core::{Entry, EntryKind, PaginationOptions, Place};
 use fileso_middleware::{FileCaller, HttpError, JsonBody, PathParams, QueryParams};
 use serde::Deserialize;
 use utoipa::IntoParams;
@@ -16,6 +16,7 @@ use crate::files::{place, replace};
 
 const DEFAULT_LIMIT: u32 = 200;
 const MAX_LIMIT: u32 = 1000;
+const MOST_FOUND: usize = 500;
 
 #[derive(Deserialize, IntoParams)]
 #[into_params(parameter_in = Query)]
@@ -34,6 +35,19 @@ pub struct ListQuery {
     /// 1 to 1000, 200 by default.
     limit: Option<u32>,
     offset: Option<u32>,
+}
+
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct SearchQuery {
+    /// Words that all have to be in the name, in any order and case.
+    text: String,
+    /// The folder to search, relative to the share. Empty for the whole share.
+    #[serde(default)]
+    path: String,
+    /// Also look at names that start with a dot.
+    #[serde(default)]
+    hidden: bool,
 }
 
 #[derive(Deserialize, IntoParams)]
@@ -86,10 +100,77 @@ pub async fn list(
     };
     let folder = place(&share, &query.path)?;
     let result = state.files.list(caller, &folder, page).await?;
+    let is_folder = |entry: &&Entry| entry.kind == EntryKind::Folder;
+    let folders = result.items.iter().filter(is_folder);
+    let folders = folders.map(|entry| Place::new(folder.share.clone(), entry.path.clone()));
+    let mut counts = state
+        .files
+        .count(caller, folders.collect())
+        .await?
+        .into_iter();
+    let items = result.items.iter().map(|entry| EntryDto {
+        items: is_folder(&entry).then(|| counts.next()).flatten().flatten(),
+        ..entry_dto(entry)
+    });
     Ok(Json(ListResponse {
-        items: result.items.iter().map(entry_dto).collect(),
+        items: items.collect(),
         total: result.total,
     }))
+}
+
+#[utoipa::path(
+    get,
+    path = "/shares/{share}/search",
+    tag = "files",
+    params(("share" = String, Path), SearchQuery),
+    responses(
+        (status = OK, description = "Files and folders by name, 500 at most", body = DetailsResponse<SearchResult>),
+        (status = BAD_REQUEST, description = "Nothing to look for", body = ErrorResponse),
+        (status = NOT_FOUND, description = "No such share or folder", body = ErrorResponse)
+    )
+)]
+pub async fn search(
+    State(state): State<FilesState>,
+    FileCaller(caller): FileCaller,
+    PathParams(share): PathParams<String>,
+    QueryParams(query): QueryParams<SearchQuery>,
+) -> Result<Json<DetailsResponse<SearchResult>>, HttpError> {
+    let folder = place(&share, &query.path)?;
+    let found = state
+        .files
+        .search(caller, &folder, &query.text, query.hidden, MOST_FOUND)
+        .await?;
+    Ok(Json(DetailsResponse {
+        data: SearchResult {
+            items: found.entries.iter().map(entry_dto).collect(),
+            complete: found.is_complete,
+        },
+    }))
+}
+
+#[utoipa::path(
+    get,
+    path = "/disks",
+    tag = "files",
+    responses(
+        (status = OK, description = "The disks behind the shares the caller may use", body = ListResponse<DiskDto>)
+    )
+)]
+pub async fn disks(
+    State(state): State<FilesState>,
+    FileCaller(caller): FileCaller,
+) -> Json<ListResponse<DiskDto>> {
+    let disks = state.files.disks(caller).await;
+    let items: Vec<_> = disks
+        .iter()
+        .map(|shared| DiskDto {
+            shares: shared.shares.iter().map(ToString::to_string).collect(),
+            size: shared.disk.size,
+            free: shared.disk.free,
+        })
+        .collect();
+    let total = items.len() as u64;
+    Json(ListResponse { items, total })
 }
 
 #[utoipa::path(

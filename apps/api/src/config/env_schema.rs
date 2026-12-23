@@ -9,6 +9,8 @@ use fileso_middleware::origin;
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct AppConfig {
     pub environment: Environment,
+    /// What the apps call the server.
+    pub server_name: String,
     pub host: String,
     pub port: u16,
     pub log_level: LogLevel,
@@ -28,6 +30,9 @@ impl AppConfig {
     pub fn parse(env: &Env) -> Result<Self, EnvError> {
         let mut parser = EnvParser::new(env);
         let environment = parser.parse::<Environment>("ENVIRONMENT");
+        let server_name = parser
+            .optional("SERVER_NAME")
+            .unwrap_or_else(|| "Home Server".to_owned());
         let host = parser
             .optional("HOST")
             .unwrap_or_else(|| "127.0.0.1".to_owned());
@@ -67,6 +72,7 @@ impl AppConfig {
 
         Ok(Self {
             environment,
+            server_name,
             host,
             port,
             log_level,
@@ -111,6 +117,7 @@ mod tests {
     #[test]
     fn applies_defaults() {
         let config = AppConfig::parse(&env(&[("ENVIRONMENT", "local")])).expect("valid");
+        assert_eq!(config.server_name, "Home Server");
         assert_eq!(config.host, "127.0.0.1");
         assert_eq!(config.port, 3000);
         assert_eq!(config.log_level, LogLevel::Info);
