@@ -6,7 +6,7 @@ Accepted
 
 ## Context
 
-An owner wants chosen folders of one device on the others ([#12](https://github.com/host39/fileso/issues/12)). [ADR-009](./009-transfer-routes-and-ios.md) decided the route: the device keeps a connection to the server, and requests travel back through it. This record covers how.
+An owner wants chosen folders of one device on the others ([#12](https://github.com/host39/fileso/issues/12)). [ADR-009](./009-transfer-routes.md) decided the route: the device keeps a connection to the server, and requests travel back through it. This record covers how.
 
 ## Decision
 
