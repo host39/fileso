@@ -1,0 +1,34 @@
+/* Fileso color tokens (docs/brand/README.md). Light first, then dark. */
+:root {
+  --fileso-canvas: #f6f8fc;
+  --fileso-surface: #ffffff;
+  --fileso-line: #dce3e8;
+  --fileso-fg: #1f2a44;
+  --fileso-muted: #56627a;
+  --fileso-accent: #2350a8;
+  --fileso-accent-strong: #2350a8;
+  --fileso-on-accent: #ffffff;
+  --fileso-accent-text: #2350a8;
+  --fileso-coral: #ff7a59;
+  --fileso-coral-text: #b5401f;
+  --fileso-ok: #2e7d4f;
+  --fileso-danger: #b3261e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fileso-canvas: #0f1524;
+    --fileso-surface: #182033;
+    --fileso-line: #2c3650;
+    --fileso-fg: #eef2fa;
+    --fileso-muted: #a9b8d6;
+    --fileso-accent: #8fb0f0;
+    --fileso-accent-strong: #8fb0f0;
+    --fileso-on-accent: #0f1524;
+    --fileso-accent-text: #a9c2f5;
+    --fileso-coral: #ff8f73;
+    --fileso-coral-text: #ffa58e;
+    --fileso-ok: #7fd1a0;
+    --fileso-danger: #f2928a;
+  }
+}

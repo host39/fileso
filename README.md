@@ -1,4 +1,15 @@
+<!-- markdownlint-disable MD033 MD041 -->
+
+<div align="center">
+
+<img src="docs/brand/logo/svg/fileso-icon.svg" width="88" height="88" alt="" />
+
 # Fileso
+
+[![CI](https://github.com/host39/fileso/actions/workflows/code-quality.yml/badge.svg)](https://github.com/host39/fileso/actions/workflows/code-quality.yml)
+[![License: PolyForm Noncommercial](https://img.shields.io/badge/license-PolyForm%20Noncommercial-2350A8)](LICENSE)
+
+</div>
 
 Fileso makes local and home-lab files easy to reach, without losing large transfers halfway through. A self-hosted server exposes the folders you choose, read-only or read-write, and nothing else.
 
@@ -110,6 +121,7 @@ See [docs/env.md](./docs/env.md) for the full reference. `make setup` copies `ap
 - **Environment variables**: [docs/env.md](./docs/env.md)
 - **OpenAPI / Swagger**: [docs/openapi.md](./docs/openapi.md)
 - [Deploy the API container](./docs/deployment-container.md) with PostgreSQL and a reverse proxy for TLS
+- **Brand**: [logo, icons and colors](./docs/brand/README.md)
 - **Product**: [idea](./docs/product/idea.md), [requirements](./docs/product/requirements.md), [coverage](./docs/product/coverage.md)
 - **Shared conventions** (what flows from this template to other repos, and how): [docs/template/README.md](https://github.com/atb00ker/template-rust-init/blob/main/docs/template/README.md)
 - [Agent instructions](./CLAUDE.md) for local commands, hooks, path rules and the shared DotMCP working agreement
