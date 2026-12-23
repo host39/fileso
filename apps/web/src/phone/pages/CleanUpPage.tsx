@@ -24,7 +24,8 @@ const HINTS: Partial<Record<Group, string>> = {
 export const CleanUpPage: FC = () => {
   const { data: summary, error } = useSummary();
   const [chosen, setChosen] = useState<readonly Group[]>([]);
-  const [isAsking, setAsking] = useState(false);
+  /** What the dialog names. The groups may load again while it is open, and nothing brings a file back. */
+  const [asked, setAsked] = useState<readonly Found[]>();
   const { data: groups = [], isFetching } = useQuery({
     queryKey: ["library", "clutter", chosen],
     queryFn: ({ signal }) => Promise.all(chosen.map((group) => fetchWholeGroup(group, signal))),
@@ -41,7 +42,7 @@ export const CleanUpPage: FC = () => {
       chosen.includes(group) ? chosen.filter((other) => other !== group) : [...chosen, group]
     );
 
-  const remove = async () => {
+  const remove = async (doomed: readonly Found[]) => {
     await deleteAll(doomed.filter(({ entry }) => entry.kind === "file"));
     // Not recursive: something may have been put into them meanwhile.
     await deleteAll(
@@ -116,20 +117,20 @@ export const CleanUpPage: FC = () => {
           icon="delete"
           disabled={doomed.length === 0 || isFetching}
           className="h-13 w-full text-base"
-          onClick={() => setAsking(true)}
+          onClick={() => setAsked(doomed)}
         >
           {deleteText}
         </Button>
       </div>
-      {isAsking && (
+      {asked && (
         <ConfirmDialog
-          title={`Delete ${count(doomed.length, "Item")}`}
+          title={`Delete ${count(asked.length, "Item")}`}
           action="Delete"
-          onClose={() => setAsking(false)}
-          onConfirm={remove}
+          onClose={() => setAsked(undefined)}
+          onConfirm={() => remove(asked)}
         >
           <p>
-            {formatSize(sizeOf(doomed))} in {chosen.map((group) => GROUPS[group].title).join(", ")}{" "}
+            {formatSize(sizeOf(asked))} in {chosen.map((group) => GROUPS[group].title).join(", ")}{" "}
             will be deleted for good. There is no trash to get anything back from.
           </p>
         </ConfirmDialog>
