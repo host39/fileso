@@ -119,6 +119,7 @@ See [docs/env.md](./docs/env.md) for the full reference. `make setup` copies `ap
 - **Dolphin and Thunar**: [docs/file-managers.md](./docs/file-managers.md) (open the shares in a desktop file manager)
 - **Devices**: [docs/devices.md](./docs/devices.md) (offer folders of a computer behind a router)
 - **Environment variables**: [docs/env.md](./docs/env.md)
+- **Data on the server**: [docs/server-data.md](./docs/server-data.md) (every stored field, and who reads it)
 - **OpenAPI / Swagger**: [docs/openapi.md](./docs/openapi.md)
 - [Deploy the API container](./docs/deployment-container.md) with PostgreSQL and a reverse proxy for TLS
 - **Brand**: [logo, icons and colors](./docs/brand/README.md)
