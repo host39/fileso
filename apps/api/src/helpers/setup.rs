@@ -80,6 +80,7 @@ mod tests {
 
         let vars: HashMap<String, String> = first
             .lines()
+            .chain(["AUTH_PUBLIC_URL=https://files.example.com"])
             .filter_map(|line| line.split_once('='))
             .map(|(name, value)| (name.to_owned(), value.to_owned()))
             .collect();

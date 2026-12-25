@@ -58,9 +58,14 @@ export async function removeConnection(id: string): Promise<void> {
  * Signs in to a Fileso server. The phone keeps an access token of its own, which can be revoked
  * there, and never the password.
  */
-export async function signInTo(id: string, username: string, password: string): Promise<void> {
+export async function signInTo(
+  { id, address }: ConnectionDto,
+  username: string,
+  password: string
+): Promise<void> {
   const base = `/devices/${id}`;
-  const { token } = await signIn(username, password, { base, token: null });
+  const server = { base, origin: new URL(address).origin };
+  const { token } = await signIn(username, password, server);
   const account = { base, token };
   const name = `Fileso on ${phoneModel()}`;
   const created = await createAccessToken(name, ["read", "write"], TOKEN_DAYS, account);
