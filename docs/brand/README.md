@@ -79,6 +79,6 @@ Figtree for text and JetBrains Mono for sizes, paths and codes, both under the S
 - Smallest sizes: icon 16 px, lockup 96 px wide.
 - Do not stretch, rotate, outline, recolor or add effects to the logo.
 
-## Trademark
+## Branding Permissions
 
-The Fileso™ name and logo are trademarks of this project. The repository's license does not cover them or the image files in this folder, and nobody may use them for another project. See [TRADEMARKS.md](../../TRADEMARKS.md).
+See [BRANDING.md](../../BRANDING.md) for logo and icon reuse, including in forks.
