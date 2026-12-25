@@ -258,7 +258,7 @@ async function connectFileso(id: string | null, request: ConnectionRequest): Pro
   }
   const saved = await saveConnection(id, { ...request, password: null });
   try {
-    await signInTo(saved.id, user, password);
+    await signInTo(saved, user, password);
   } catch (error) {
     if (!id) await removeConnection(saved.id);
     throw error;

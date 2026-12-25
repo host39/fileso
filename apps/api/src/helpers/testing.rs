@@ -18,9 +18,10 @@ use fileso_core::{
 };
 use fileso_database::{DbConfig, DbSsl};
 use fileso_storage::{LocalStore, Shares};
+use futures_util::{StreamExt, stream};
 use http_body_util::BodyExt;
 use rsauth::base64url::encode;
-use rsauth::testing::{FakeOpaque, Fakes};
+use rsauth::testing::{FakeOpaque, Fakes, SERVER};
 use rsauth::{AuthConfig, RsAuth, Signups};
 use serde_json::{Value, json};
 use tempfile::TempDir;
@@ -77,6 +78,7 @@ pub async fn app() -> Router {
 
 async fn build(config: AppConfig, shares: Shares) -> Router {
     let auth_config = AuthConfig::builder()
+        .public_url(SERVER)
         .setup_token(SETUP_TOKEN)
         .opaque_setup(Fakes::SETUP)
         .registration(Signups::Open)
@@ -149,6 +151,32 @@ impl Server {
         body: impl Into<Body>,
     ) -> TestResponse {
         send(self.app.clone(), request(method, uri, Some(token), body)).await
+    }
+
+    /// Sends `text`, signs the owner out, and only then ends the body. The answer must be `401`.
+    pub async fn held(
+        &self,
+        method: &str,
+        uri: &str,
+        headers: &[(&'static str, &str)],
+        text: &str,
+    ) {
+        let (app, owner) = (self.app.clone(), self.owner.clone());
+        let sign_out = async move {
+            let logout = request(Method::POST, "/api/auth/logout", Some(&owner), "");
+            assert_eq!(send(app, logout).await.status, StatusCode::NO_CONTENT);
+            Ok::<_, std::io::Error>(String::new())
+        };
+        let first = std::future::ready(Ok(text.to_owned()));
+        let body = stream::once(first).chain(stream::once(sign_out));
+        let method = method.parse().expect("method");
+        let mut request = request(method, uri, Some(&self.owner), Body::from_stream(body));
+        for (name, value) in headers {
+            let value = value.parse().expect("header");
+            request.headers_mut().insert(*name, value);
+        }
+        let answer = send(self.app.clone(), request).await;
+        assert_eq!(answer.status, StatusCode::UNAUTHORIZED, "{}", answer.text);
     }
 
     pub fn write(&self, path: &str, text: &str) {

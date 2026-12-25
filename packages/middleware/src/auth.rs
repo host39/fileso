@@ -5,7 +5,7 @@
 //! that hold an access token, and neighbors on a network that a share lists, so they use
 //! [`Gate`] instead of the guard. It is built on the same rsauth services.
 
-use std::future::poll_fn;
+use std::future::{poll_fn, ready};
 use std::net::{IpAddr, SocketAddr};
 use std::pin::Pin;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -22,6 +22,7 @@ use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
 use fileso_core::{Caller, FileService};
 use futures_core::Stream;
+use futures_util::{StreamExt, stream};
 use rsauth::{AuthError, Role, RsAuth, Scope, bearer, client_ip};
 
 use crate::caller::FileCaller;
@@ -136,12 +137,15 @@ fn needed_scope(method: &Method) -> Scope {
     }
 }
 
-/// Admits a request with a known [`Caller`] and answers any other with `401` or `403`.
+/// Admits a request with a known [`Caller`] and answers any other with `401` or `403`. A change
+/// also needs the caller to be admitted still when its whole body has arrived: a client can hold
+/// the body back for as long as it likes.
 pub async fn gate(
     State(gate): State<Gate>,
     mut request: Request,
     next: Next,
 ) -> Result<Response, HttpError> {
+    let refused = Refused::default();
     let caller = match request.headers().get(AUTHORIZATION) {
         Some(header) => {
             let token = header
@@ -151,7 +155,11 @@ pub async fn gate(
                 .ok_or(AuthError::Unauthorized)?
                 .to_owned();
             let scope = needed_scope(request.method());
-            gate.owner(&token, scope).await?
+            let caller = gate.owner(&token, scope).await?;
+            if scope == Scope::Write {
+                request = check_again(request, gate, token, Arc::clone(&refused));
+            }
+            caller
         }
         None => match gate.ticket(&request) {
             Some(token) => gate.owner(&token, Scope::Read).await?,
@@ -159,7 +167,30 @@ pub async fn gate(
         },
     };
     request.extensions_mut().insert(FileCaller(caller));
-    Ok(next.run(request).await)
+    let response = next.run(request).await;
+    let refused = refused
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .take();
+    refused.map_or(Ok(response), |error| Err(error.into()))
+}
+
+/// Why a body did not end well.
+type Refused = Arc<Mutex<Option<AuthError>>>;
+
+/// Lets the body end only while `token` still opens the files. Otherwise the body breaks off, so
+/// that nothing is stored, and `refused` holds the reason.
+fn check_again(request: Request, gate: Gate, token: String, refused: Refused) -> Request {
+    let (parts, body) = request.into_parts();
+    let check = async move {
+        let error = gate.owner(&token, Scope::Write).await.err()?;
+        let broken = axum::Error::new(error.to_string());
+        *refused.lock().unwrap_or_else(PoisonError::into_inner) = Some(error);
+        Some(Err(broken))
+    };
+    let check = stream::once(check).filter_map(ready);
+    let body = Body::from_stream(body.into_data_stream().chain(check));
+    Request::from_parts(parts, body)
 }
 
 /// Lets programs that only know a user name and a password in front of [`gate`]: an access token is

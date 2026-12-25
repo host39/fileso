@@ -56,13 +56,14 @@ The manual commands and `seed` use the database connection settings above. Only 
 
 | Variable | Required | Default | Description |
 | --- | --- | --- | --- |
+| `AUTH_PUBLIC_URL` | Yes | none | The origin people open Fileso at, such as `https://files.example.com`; plain `http://` only for `localhost`. A sign-in is made for this address, so signing in at any other fails with "Invalid username or password." The address of the server in the Android app must be the same |
 | `AUTH_OPAQUE_SETUP` | Yes | none | Secret behind every password record. Losing it locks every account out, so back it up |
 | `AUTH_ENCRYPTION_KEY` | Yes | none | Encrypts display names in the database |
 | `AUTH_SETUP_TOKEN` | No | generated and logged at startup while no account exists | Needed to register the first account, which becomes the administrator. The sample's value is refused outside `local` |
 | `AUTH_TRUSTED_PROXIES` | Behind a proxy | none | Comma-separated addresses or networks of the reverse proxy, whose `X-Forwarded-For` is believed |
 | `AUTH_ACCESS_TOKENS` | No | `true` | Access tokens for scripts and file managers |
 
-`server setup <environment file>` adds the first two to the file when they are missing and never changes a value that is there. It creates a missing file readable by its owner only. `make setup` runs it for `apps/api/.env.local`.
+`server setup <environment file>` adds `AUTH_OPAQUE_SETUP` and `AUTH_ENCRYPTION_KEY` to the file when they are missing and never changes a value that is there. It creates a missing file readable by its owner only. `make setup` runs it for `apps/api/.env.local`.
 
 Without a session or token these routes answer: the web app, `/health`, `/health/ready`, the sign-in routes under `/api/auth`, `/api/devices/connect` for [devices](./devices.md) with their key, and [shares opened to a network](./shares.md#who-reaches-a-share). In `local`, `/doc` and `/ui` are open too. Elsewhere they do not exist ([OpenAPI](./openapi.md)).
 

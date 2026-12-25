@@ -303,3 +303,13 @@ async fn file_managers_reach_a_device_too() {
         listed.text
     );
 }
+
+#[tokio::test]
+async fn a_held_upload_stores_nothing_on_a_device_after_signing_out() {
+    let (server, device) = online().await;
+    let uri = device.uri("/shares/inbox/content?path=late.txt");
+    server.held("PUT", &uri, &[], "late").await;
+    // The device hears of the broken upload on its own time.
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert!(!device.disk.path().join("inbox/late.txt").exists());
+}

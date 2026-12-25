@@ -9,7 +9,7 @@ license.workspace = true
 
 [features]
 # The rsauth adapter. A device has no accounts and leaves it out.
-accounts = ["dep:base64", "dep:futures-core", "dep:rsauth"]
+accounts = ["dep:base64", "dep:futures-core", "dep:futures-util", "dep:rsauth"]
 
 [dependencies]
 axum = { workspace = true }
@@ -17,6 +17,7 @@ base64 = { workspace = true, optional = true }
 fileso-contracts = { workspace = true }
 fileso-core = { workspace = true }
 futures-core = { workspace = true, optional = true }
+futures-util = { workspace = true, optional = true }
 rsauth = { workspace = true, optional = true, features = ["axum", "password"] }
 serde = { workspace = true }
 tokio = { workspace = true }

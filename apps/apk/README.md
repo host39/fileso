@@ -14,7 +14,7 @@ Add Connection on the start screen connects to these servers. Copying to and fro
 
 | Kind | Notes |
 | --- | --- |
-| Fileso | With its shares and your other [devices](../../docs/devices.md). With a second factor, use an access token as the password |
+| Fileso | With its shares and your other [devices](../../docs/devices.md). A sign-in works only at the server's own address (`AUTH_PUBLIC_URL`). With a second factor, use an access token as the password |
 | SMB | Version 2 and 3, for Windows, Samba and most network drives |
 | SFTP | With a password. The server needs an Ed25519 or ECDSA host key |
 | FTP | With TLS, or without after a warning. Not the older kind with TLS from the start on port 990 |
