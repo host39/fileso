@@ -7,7 +7,7 @@
 # Fileso
 
 [![CI](https://github.com/host39/fileso/actions/workflows/code-quality.yml/badge.svg)](https://github.com/host39/fileso/actions/workflows/code-quality.yml)
-[![License: PolyForm Noncommercial](https://img.shields.io/badge/license-PolyForm%20Noncommercial-2350A8)](LICENSE)
+[![License: PolyForm Noncommercial](https://img.shields.io/badge/license-PolyForm%20Noncommercial-3D3A99)](LICENSE)
 
 </div>
 

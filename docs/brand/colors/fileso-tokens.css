@@ -5,12 +5,14 @@
   --fileso-line: #dce3e8;
   --fileso-fg: #1f2a44;
   --fileso-muted: #56627a;
-  --fileso-accent: #2350a8;
-  --fileso-accent-strong: #2350a8;
+  --fileso-accent: #2f62b3;
+  --fileso-accent-strong: #2f62b3;
   --fileso-on-accent: #ffffff;
-  --fileso-accent-text: #2350a8;
-  --fileso-coral: #ff7a59;
-  --fileso-coral-text: #b5401f;
+  --fileso-accent-text: #2f62b3;
+  --fileso-indigo: #3d3a99;
+  --fileso-blue: #4f86d9;
+  --fileso-soft-blue: #8fb4ec;
+  --fileso-sheet: #edf3fd;
   --fileso-ok: #2e7d4f;
   --fileso-danger: #b3261e;
 }
@@ -22,12 +24,14 @@
     --fileso-line: #2c3650;
     --fileso-fg: #eef2fa;
     --fileso-muted: #a9b8d6;
-    --fileso-accent: #8fb0f0;
-    --fileso-accent-strong: #8fb0f0;
+    --fileso-accent: #8fb4ec;
+    --fileso-accent-strong: #8fb4ec;
     --fileso-on-accent: #0f1524;
-    --fileso-accent-text: #a9c2f5;
-    --fileso-coral: #ff8f73;
-    --fileso-coral-text: #ffa58e;
+    --fileso-accent-text: #a9c6f5;
+    --fileso-indigo: #3d3a99;
+    --fileso-blue: #4f86d9;
+    --fileso-soft-blue: #8fb4ec;
+    --fileso-sheet: #edf3fd;
     --fileso-ok: #7fd1a0;
     --fileso-danger: #f2928a;
   }
