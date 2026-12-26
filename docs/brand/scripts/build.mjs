@@ -11,13 +11,13 @@ import path from "node:path";
 
 const KIT = path.join(import.meta.dirname, "..");
 
-const COBALT = "#2350A8";
-const CORAL = "#FF7A59";
-const SKY = "#8FB0F0";
+const INDIGO = "#3D3A99";
+const BLUE = "#4F86D9";
+const SOFT = "#8FB4EC";
+const SHEET = "#EDF3FD";
 const INK = "#1F2A44";
 const NIGHT = "#141B2D";
 const WHITE = "#FFFFFF";
-const LINE = "#DCE3E8";
 const PAPER = "#F6F8FC";
 
 /** "Fileso" and the tagline as outlines, so no font is needed. */
@@ -32,12 +32,14 @@ const TOKENS = {
   line: ["#DCE3E8", "#2C3650", "Borders and dividers"],
   fg: ["#1F2A44", "#EEF2FA", "Body text and the wordmark"],
   muted: ["#56627A", "#A9B8D6", "Secondary text"],
-  accent: ["#2350A8", "#8FB0F0", "Cobalt: the folder, primary buttons, selection"],
-  "accent-strong": ["#2350A8", "#8FB0F0", "Accent fills behind a label"],
+  accent: ["#2F62B3", "#8FB4EC", "Blue: primary buttons, selection"],
+  "accent-strong": ["#2F62B3", "#8FB4EC", "Accent fills behind a label"],
   "on-accent": ["#FFFFFF", "#0F1524", "Labels on an accent fill"],
-  "accent-text": ["#2350A8", "#A9C2F5", "Links and accent text"],
-  coral: ["#FF7A59", "#FF8F73", "The folder's tab, small highlights, never text"],
-  "coral-text": ["#B5401F", "#FFA58E", "Coral text"],
+  "accent-text": ["#2F62B3", "#A9C6F5", "Links and accent text"],
+  indigo: ["#3D3A99", "#3D3A99", "The folder's back and tab, never text on dark"],
+  blue: ["#4F86D9", "#4F86D9", "The folder's front, never small text"],
+  "soft-blue": ["#8FB4EC", "#8FB4EC", "The stripe on the folder, never text on light"],
+  sheet: ["#EDF3FD", "#EDF3FD", "The page inside the folder"],
   ok: ["#2E7D4F", "#7FD1A0", "Finished, online"],
   danger: ["#B3261E", "#F2928A", "Failed, destructive actions"],
 };
@@ -45,22 +47,20 @@ const TOKENS = {
 const svg = (width, height, body) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img"><title>Fileso</title>${body}</svg>\n`;
 
-/** The mark: a folder with a coral tab, on a 104 unit canvas. */
-const folder = (color, scale = 1) =>
-  `<g transform="translate(52 52) scale(${scale}) translate(-52 -55)"><path d="M20 38a4 4 0 0 1 4-4h56a4 4 0 0 1 4 4v38a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4z" fill="${color}"/><path d="M20 34a4 4 0 0 1 4-4h18l7 7H20z" fill="${CORAL}"/><path d="M20 37h64v6H20z" fill="${color}"/></g>`;
+/** The mark: a folder with a tab on the right and a page inside, on a 104 unit canvas. */
+const SHELL =
+  "M17 36a6 6 0 0 1 6-6H52c6 0 6-9 12-9H81a6 6 0 0 1 6 6V78a6 6 0 0 1-6 6H23a6 6 0 0 1-6-6Z";
 
-/** The mark in one color; the notch keeps the tab apart from the folder. */
-const mono = (color) =>
-  `<g transform="translate(0 -3)"><path d="M20 30h22l7 7H20z" fill="${color}"/><path d="M20 41a4 4 0 0 1 4-4h56a4 4 0 0 1 4 4v35a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4z" fill="${color}"/></g>`;
+const folder = (scale = 1) =>
+  `<g transform="translate(52 52) scale(${scale}) translate(-52 -52.5)"><path d="${SHELL}" fill="${INDIGO}"/><g transform="rotate(-6 52 46)"><rect x="29" y="35" width="46" height="28" rx="4" fill="${SHEET}"/></g><rect x="17" y="47" width="70" height="28" rx="6" fill="${SOFT}"/><rect x="17" y="56" width="70" height="28" rx="6" fill="${BLUE}"/></g>`;
 
-/** A rounded app tile; a white one gets a hairline edge so it reads on white pages. */
-const tile = (background, color, scale = 1) => {
-  const edge = background === WHITE ? ` stroke="${LINE}" stroke-width="2"` : "";
-  return `<rect x="1" y="1" width="102" height="102" rx="25" fill="${background}"${edge}/>${folder(color, scale)}`;
-};
+/** The mark in one color; a gap keeps the front apart from the back. */
+const mono = (color, scale = 1.36) =>
+  `<g transform="translate(52 52) scale(${scale}) translate(-52 -52.5)"><path d="M17 36a6 6 0 0 1 6-6H52c6 0 6-9 12-9H81a6 6 0 0 1 6 6V43H17Z" fill="${color}"/><rect x="17" y="48" width="70" height="36" rx="6" fill="${color}"/></g>`;
 
-const square = (background, color, scale) =>
-  `<rect width="104" height="104" fill="${background}"/>${folder(color, scale)}`;
+/** A full square for platforms that fill transparency themselves. */
+const square = (background, scale) =>
+  `<rect width="104" height="104" fill="${background}"/>${folder(scale)}`;
 
 const words = (color, transform) =>
   `<path d="${WORDMARK}" fill="${color}" transform="${transform}"/>`;
@@ -76,28 +76,31 @@ const banner = (background, icon, text, tagline) =>
     `<rect width="1280" height="640" fill="${background}"/><g transform="translate(144.5 200) scale(2.2)">${icon}</g>${words(text, "translate(424.5 228) scale(1.6)")}<path d="${TAGLINE}" fill="${tagline}" transform="translate(135.2 470)"/>`
   );
 
-const icon = tile(WHITE, COBALT);
-const iconDark = tile(COBALT, WHITE);
+const icon = folder(1.4);
 
 const LOGOS = {
   icon: svg(104, 104, icon),
-  "icon-dark": svg(104, 104, iconDark),
-  "icon-on-dark": svg(104, 104, tile(NIGHT, SKY)),
+  "icon-dark": svg(104, 104, icon),
+  "icon-on-dark": svg(
+    104,
+    104,
+    `<rect x="1" y="1" width="102" height="102" rx="25" fill="${NIGHT}"/>${folder(1)}`
+  ),
   lockup: lockup(icon, INK),
-  "lockup-white": lockup(iconDark, WHITE),
+  "lockup-white": lockup(icon, WHITE),
   wordmark: svg(279, 88, words(INK, "translate(0 4)")),
   "wordmark-white": svg(279, 88, words(WHITE, "translate(0 4)")),
-  mark: svg(104, 104, folder(COBALT)),
+  mark: svg(104, 104, icon),
   "mark-ink": svg(104, 104, mono(INK)),
   "mark-white": svg(104, 104, mono(WHITE)),
-  favicon: svg(104, 104, tile(WHITE, COBALT, 1.22)),
-  "favicon-dark": svg(104, 104, tile(COBALT, WHITE, 1.22)),
-  maskable: svg(104, 104, square(COBALT, WHITE, 0.72)),
+  favicon: svg(104, 104, folder(1.46)),
+  "favicon-dark": svg(104, 104, folder(1.46)),
+  maskable: svg(104, 104, square(WHITE, 0.82)),
 };
 
 const BANNERS = {
   "banner-1280x640": banner(PAPER, icon, INK, "#4D5A70"),
-  "banner-dark-1280x640": banner(NIGHT, iconDark, WHITE, "#A9B8D6"),
+  "banner-dark-1280x640": banner(NIGHT, icon, WHITE, "#A9B8D6"),
 };
 
 const variables = (index, indent) =>
@@ -180,10 +183,10 @@ async function render() {
   for (const size of [192, 512])
     write(`icons/android-chrome-${size}.png`, await png(LOGOS.icon, size));
   // iOS rounds the corners itself and shows transparency as black.
-  write("icons/apple-touch-icon-180.png", await png(svg(104, 104, square(WHITE, COBALT, 1)), 180));
+  write("icons/apple-touch-icon-180.png", await png(svg(104, 104, square(WHITE, 1.1)), 180));
   write("icons/maskable-512.png", await png(LOGOS.maskable, 512));
 
-  write("social/github-avatar-500.png", await png(svg(104, 104, square(COBALT, WHITE, 1)), 500));
+  write("social/github-avatar-500.png", await png(svg(104, 104, square(WHITE, 1)), 500));
   for (const [name, source] of Object.entries(BANNERS))
     write(`social/${name}.png`, await png(source, 1280, 640));
   await browser.close();

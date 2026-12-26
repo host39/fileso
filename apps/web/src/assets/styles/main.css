@@ -60,8 +60,8 @@
 
 /* On the root for the app, and on each choice in the settings. */
 [data-accent] {
-  --accent: #2350a8;
-  --accent-dark: #8fb0f0;
+  --accent: #2f62b3;
+  --accent-dark: #8fb4ec;
   --accent-hover: color-mix(in srgb, var(--accent) 88%, black);
   --accent-label: #ffffff;
   --accent-soft: color-mix(in srgb, var(--accent) 18%, white);
@@ -97,15 +97,15 @@
   --accent-ink: color-mix(in srgb, var(--accent-dark) 60%, white);
 }
 
-[data-accent="cobalt"] {
+[data-accent="blue"] {
   --accent-soft: #d7e3f8;
-  --accent-ink: #17397a;
+  --accent-ink: #2f62b3;
 }
 
-[data-theme="dark"][data-accent="cobalt"],
-[data-theme="dark"] [data-accent="cobalt"] {
+[data-theme="dark"][data-accent="blue"],
+[data-theme="dark"] [data-accent="blue"] {
   --accent-soft: #22375e;
-  --accent-ink: #c9dafa;
+  --accent-ink: #a9c6f5;
 }
 
 @theme inline {
