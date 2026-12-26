@@ -17,7 +17,7 @@ export const Notices: FC = () => (
         {action && (
           <button
             type="button"
-            className="h-9 flex-none rounded-full px-3 font-medium text-[#a9c2f5] hover:bg-white/10"
+            className="h-9 flex-none rounded-full px-3 font-medium text-[#a9c6f5] hover:bg-white/10"
             onClick={() => {
               dismiss(id);
               action.run();

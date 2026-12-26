@@ -4,11 +4,11 @@ import { z } from "zod";
 const KEY = "fileso.settings";
 
 /** Their colors are in `main.css`, for each theme. */
-export const ACCENTS = ["cobalt", "coral", "green", "purple", "slate"] as const;
+export const ACCENTS = ["blue", "coral", "green", "purple", "slate"] as const;
 
 const settingsSchema = z.object({
   theme: z.enum(["light", "dark", "system"]).catch("system"),
-  accent: z.enum(ACCENTS).catch("cobalt"),
+  accent: z.enum(ACCENTS).catch("blue"),
   density: z.enum(["compact", "comfortable"]).catch("comfortable"),
   view: z.enum(["list", "grid"]).catch("grid"),
   showDetails: z.boolean().catch(false),
